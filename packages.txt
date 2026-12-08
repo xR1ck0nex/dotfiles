@@ -88,6 +88,7 @@ pipewire-pulse              # pulse compatibility
 pipewire-alsa               # alsa compatibility
 pipewire-jack               # jack compatibility (USB audio interface)
 wireplumber                 # session manager - https://gitlab.freedesktop.org/pipewire/wireplumber
+rtkit                       # realtime priority for pipewire
 wiremix                     # TUI mixer - https://github.com/tsowell/wiremix
 
 # --- bluetooth -----------------------------------------------------
