@@ -175,7 +175,7 @@
 	"custom/kcd": {
 		"exec": "~/.config/waybar/scripts/kcd-waybar.sh",
 		"return-type": "json",
-		"format": "PHONE {}",
+		"format": "{}",
 		"restart-interval": 0,
 		"on-click": "phone-menu",
 		"on-click-right": "kcd clipboard"

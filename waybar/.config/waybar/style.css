@@ -63,6 +63,7 @@ window#waybar {
 #backlight,
 #network,
 #bluetooth,
+#custom-kcd,
 #battery {
 	padding: 0 10px;
 	transition: background-color 0.2s ease,
@@ -81,6 +82,7 @@ window#waybar {
 #backlight:hover,
 #network:hover,
 #bluetooth:hover,
+#custom-kcd:hover,
 #battery:hover {
 	background-color: alpha(@overlay, 0.8);
 	color: @text;
@@ -97,6 +99,7 @@ window#waybar {
 #wireplumber:active,
 #backlight:active,
 #network:active,
+#custom-kcd:active,
 #bluetooth:active {
 	background-color: @overlay;
 	padding: 0 8px;
