@@ -111,6 +111,9 @@ hl.bind(mainMod .. " + SHIFT + N", hl.dsp.exec_cmd("makoctl restore"))
 ---- network menu ----
 hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("network-menu"))
 
+---- phone menu ----
+hl.bind(mainMod .. " + T", hl.dsp.exec_cmd("phone-menu"))
+
 ---- session ----
 hl.bind(mainMod .. " + P", hl.dsp.exec_cmd("hyprlock"))
 hl.bind(mainMod .. " + SHIFT + P", hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'"))

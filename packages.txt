@@ -102,6 +102,7 @@ openssh                     # ssh client - https://www.openssh.com
 sshfs                       # mount the Pi's filesystem, browsable in yazi - https://github.com/libfuse/sshfs
 rsync                       # transfers and backups - https://rsync.samba.org
 syncthing                   # continuous sync of uni files and STLs across devices - https://github.com/syncthing/syncthing
+kcd                     # [AUR] KDE Connect daemon + CLI, phone link used by phone-menu - https://github.com/bethropolis/kcd
 yt-dlp                      # media downloader - https://github.com/yt-dlp/yt-dlp
 
 # --- media ---------------------------------------------------------

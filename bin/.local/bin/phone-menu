@@ -1,0 +1,152 @@
+#!/usr/bin/env zsh
+# ~/.local/bin/phone-menu - phone menu for hyprlauncher, on top of kcd
+#
+# Needs: kcd, jq, hyprlauncher, foot, yazi. Optional: notify-send, sshfs.
+# Icons: a Nerd Font >= 3.0 (nf-md-* glyphs).
+
+set -uo pipefail
+
+# ---- settings -------------------------------------------------------------
+MENU=(hyprlauncher --dmenu)
+CHOOSER=(foot --app-id=yazi yazi)   # app-id matches the yazi float rule
+DOWNLOADS=${KCD_DOWNLOADS:-$HOME/Downloads/kcd}   # download_dir in kcd.toml
+
+# ---- icons ----------------------------------------------------------------
+typeset -A I
+I=(
+	phone     $'\U000f011c'   # md-cellphone
+	clipboard $'\U000f018f'   # md-content_copy
+	send      $'\U000f0552'   # md-upload
+	storage   $'\U000f024b'   # md-folder
+	unmount   $'\U000f01ea'   # md-eject
+	received  $'\U000f01da'   # md-download
+	play      $'\U000f040e'   # md-play_pause
+	next      $'\U000f04ad'   # md-skip_next
+	previous  $'\U000f04ae'   # md-skip_previous
+	ring      $'\U000f009e'   # md-bell_ring
+	ping      $'\U000f04c5'   # md-speedometer
+)
+
+typeset -a lines   # menu, in order
+typeset -A act     # menu line -> action
+id= name= charge=  # the selected phone
+
+# ---- helpers --------------------------------------------------------------
+# notify <message> [freedesktop icon name]
+notify() {
+	(( $+commands[notify-send] )) \
+		&& notify-send -a phone-menu -i ${2:-phone} "Phone" "$1"
+	return 0
+}
+
+# add <action> <icon key> <text>
+add() {
+	local line="${I[$2]}  $3"
+	lines+=("$line")
+	act[$line]=$1
+}
+
+# menu <line>...: print the chosen line; non-zero on Esc
+menu() { print -rl -- "$@" | "${MENU[@]}" }
+
+# run <success message> <command...>
+# notify the message (none if empty), or the error the command printed
+run() {
+	local msg=$1 out
+	shift
+	if out=$("$@" 2>&1); then
+		[[ -n $msg ]] && notify "$msg"
+		return 0
+	fi
+	notify "Failed: ${${out##*$'\n'}:-$*}" dialog-error
+	return 1
+}
+
+# ---- state ----------------------------------------------------------------
+# connected phones as "<id> TAB <name> TAB <charge>[+]"
+phones() {
+	kcd devices --connected --json | jq -r '
+		.[] | [.id, .name, (.battery // {} | if .charge == null then "" else
+			"\(.charge)%" + (if .charging then " +" else "" end) end)] | @tsv'
+}
+
+# set id, name and charge; asks only when several phones are connected
+pick_phone() {
+	local list choice row
+	local -a found
+	list=$(phones 2>/dev/null) || { notify "kcd is not responding" dialog-error; return 1 }
+	found=(${(f)list})
+	(( $#found )) || { notify "No phone connected" dialog-warning; return 1 }
+
+	row=$found[1]
+	if (( $#found > 1 )); then
+		choice=$(menu ${(@)${(@)found#*$'\t'}%%$'\t'*}) || return 1
+		row=${(M)found:#*$'\t'$choice$'\t'*}
+		[[ -n $row ]] || return 1
+	fi
+	id=${row%%$'\t'*}
+	name=${${row#*$'\t'}%%$'\t'*}
+	charge=${row##*$'\t'}
+}
+
+is_mounted() { [[ $(kcd sftp info --json $id 2>/dev/null | jq -r '.mounted // false') == true ]] }
+
+# ---- actions --------------------------------------------------------------
+send_files() {
+	local list file
+	list=$(mktemp) || return 1
+	"${CHOOSER[@]}" --chooser-file=$list $HOME
+	for file in ${(f)"$(<$list)"}; do
+		run "Sending ${file:t}" kcd share $id $file
+	done
+	rm -f $list
+}
+
+browse_storage() {
+	notify "Mounting storage..."
+	run "" kcd sftp mount $id
+}
+
+open_received() {
+	mkdir -p $DOWNLOADS
+	"${CHOOSER[@]}" $DOWNLOADS
+}
+
+dispatch() {
+	case $1 in
+		clipboard) run "Clipboard sent to $name" kcd clipboard $id ;;
+		send)      send_files ;;
+		storage)   browse_storage ;;
+		unmount)   run "Storage unmounted" kcd sftp unmount $id ;;
+		received)  open_received ;;
+		mpris:*)   run "" kcd mpris ${1#*:} $id ;;
+		ring)      run "Ringing $name" kcd findmyphone $id ;;
+		ping)      run "Pinged $name" kcd ping $id ;;
+	esac
+}
+
+# ---- main -----------------------------------------------------------------
+build_menu() {
+	add none phone "$name${charge:+ · $charge}"
+	add clipboard clipboard "Send clipboard"
+	add send send "Send files"
+	add received received "Received files"
+	add storage storage "Browse phone storage"
+	is_mounted && add unmount unmount "Unmount phone storage"
+	add mpris:toggle play "Play / pause"
+	add mpris:next next "Next track"
+	add mpris:previous previous "Previous track"
+	add ring ring "Ring phone"
+	add ping ping "Ping"
+	return 0
+}
+
+main() {
+	local choice
+	pick_phone || return 1
+	build_menu
+	choice=$(menu $lines) || return 0
+	[[ -n $choice ]] && dispatch ${act[$choice]-none}
+}
+
+[[ $ZSH_EVAL_CONTEXT == toplevel ]] && main "$@"

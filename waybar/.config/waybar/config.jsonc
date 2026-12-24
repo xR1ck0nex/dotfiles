@@ -25,6 +25,7 @@
 
 	"modules-right": [
 		"tray",
+		"custom/kcd",
 		"hyprland/language",
 		"wireplumber",
 		"backlight",
@@ -169,5 +170,14 @@
 		"format-plugged": "AC {capacity}%",
 		"format-full": "FULL",
 		"interval": 30
-	}
+	},
+
+	"custom/kcd": {
+		"exec": "~/.config/waybar/scripts/kcd-waybar.sh",
+		"return-type": "json",
+		"format": "PHONE {}",
+		"restart-interval": 0,
+		"on-click": "phone-menu",
+		"on-click-right": "kcd clipboard"
+	},
 }

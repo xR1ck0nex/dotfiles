@@ -235,6 +235,14 @@ window#waybar.empty #window {
 	-gtk-icon-effect: highlight;
 }
 
+#custom-kcd { color: @gold; }
+#custom-kcd.kcd-disconnected { color: @muted; }
+#custom-kcd.kcd-charging { color: @foam; }
+#custom-kcd.kcd-low {
+	border-radius: 12px;
+	animation: blink 1s steps(1) infinite;
+}
+
 /* ---------- tooltips ---------- */
 tooltip {
 	background-color: @surface;
