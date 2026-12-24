@@ -25,12 +25,12 @@
 
 	"modules-right": [
 		"tray",
-		"custom/kcd",
 		"hyprland/language",
 		"wireplumber",
 		"backlight",
 		"network",
 		"bluetooth",
+		"custom/kcd",
 		"battery"
 	],
 
