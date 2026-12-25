@@ -77,7 +77,14 @@ packages() {
 
 	say "Installing the rest"
 	paru -S --needed $(grep -v '^#' packages.txt | awk 'NF {print $1}')
-	paru -Rsnu $(paru -Qdtq)
+
+	say "Removing orphans"
+	local orphans
+	mapfile -t orphans < <(paru -Qdtq)
+	# with no targets paru fails, and set -e would end the script here
+	if (( ${#orphans[@]} )); then
+		paru -Rsnu "${orphans[@]}"
+	fi
 }
 
 # -------------------------------------------------------------------- dirs
