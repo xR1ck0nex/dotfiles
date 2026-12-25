@@ -1,21 +1,16 @@
-# Desktop package manifest
+# Desktop package manifest: what every machine gets.
+#
+# packages-<group>.txt are the optional groups. install.sh asks about each one,
+# using its first line; adding such a file adds a group.
 #
 # Rule: one tool per function. If two lines would share the same comment,
 # one of them goes.
 #
-# Extract the package list:
-#   grep -v '^#' packages.txt | awk 'NF {print $1}'
+# What is listed for this machine but not installed:
+#   ./install.sh check
 #
-# What's listed here but NOT installed:
-#   comm -23 <(grep -v '^#' packages.txt | awk 'NF {print $1}' | sort -u) <(pacman -Qq | sort)
-#
-# What's installed explicitly but NOT listed here (drift the other way):
-#   comm -13 <(grep -v '^#' packages.txt | awk 'NF {print $1}' | sort -u) <(pacman -Qeq | sort)
-#
-# Check every name resolves before installing anything:
-#   for p in $(grep -v '^#' packages.txt | awk 'NF {print $1}'); do
-#     paru -Si "$p" >/dev/null 2>&1 || echo "NOT FOUND: $p"
-#   done
+# What is installed explicitly but listed nowhere (drift the other way):
+#   comm -13 <(cat packages*.txt | grep -v '^#' | awk 'NF {print $1}' | sort -u) <(pacman -Qeq | sort)
 
 # --- compositor / session ------------------------------------------
 hyprland                    # compositor - https://github.com/hyprwm/Hyprland
@@ -44,6 +39,11 @@ foot                        # terminal - https://codeberg.org/dnkl/foot
 starship                    # prompt, rose-pine port at rose-pine/starship - https://github.com/starship/starship
 zsh-autosuggestions         # ghost-text suggestions from history - https://github.com/zsh-users/zsh-autosuggestions
 zsh-syntax-highlighting     # colours the command line as you type - https://github.com/zsh-users/zsh-syntax-highlighting
+zsh                         # shell - https://www.zsh.org
+
+# --- editor --------------------------------------------------------
+neovim                      # editor - https://github.com/neovim/neovim
+tree-sitter-cli             # Tree-sitter-cli needed for treesitter.nvim - https://github.com/tree-sitter/tree-sitter/
 
 # --- files ---------------------------------------------------------
 yazi                        # file manager - https://github.com/sxyazi/yazi
@@ -119,63 +119,9 @@ mpv-mpris                   # MPRIS bridge for mpv - https://github.com/hoyon/mp
 # --- browser -------------------------------------------------------
 librewolf                   # browser - https://codeberg.org/librewolf
 
-# --- creative ------------------------------------------------------
-gimp                        # raster image editing - https://www.gimp.org
-blender                     # 3D - https://projects.blender.org
-obs-studio                  # screen recording and streaming - https://github.com/obsproject/obs-studio
-
-# --- graphics ------------------------------------------------
-# drivers will be installed based on GPU by ./install.sh
-#mesa                        # OpenGL - https://gitlab.freedesktop.org/mesa/mesa
-#lib32-mesa                  # 32-bit OpenGL, needed by older games
-#vulkan-mesa-layers          # validation/overlay layers
-#lib32-vulkan-mesa-layers    # 32-bit version
-#vulkan-icd-loader	    # Vulkan ICD Loader - https://www.vulkan.org
-#lib32-vulkan-icd-loader     # 32-bit version
-#vulkan-radeon              # Vulkan Radeon driver - https://gitlab.freedesktop.org/mesa/mesa
-#lib32-vulkan-radeon        # 32-bit Vulkan
-#vulkan-intel		    # Vulkan Intel driver - https://gitlab.freedesktop.org/mesa/mesa
-#lib32-vulkan-intel         # 32-bit Vulkan
-#nvidia-open		    # Nvidia kernel module (GTX 16xx / RTX 20xx or newer)
-#nvidia-utils		    # Nvidia userspace drivers
-#lib32-nvidia-utils	    # 32-bit Nvidia
-
-# --- gaming --------------------------------------------------------
-# Requires [multilib] enabled in /etc/pacman.conf
-heroic-games-launcher-bin   # FOSS game launcher for Linux - https://github.com/Heroic-Games-Laucnher/HeroicGamesLauncher
-steam                       # https://store.steampowered.com
-gamemode                    # CPU governor during games - https://github.com/FeralInteractive/gamemode
-lib32-gamemode
-gamescope                   # scaling, fps cap, HDR - https://github.com/ValveSoftware/gamescope
-proton-ge-custom-bin        # [AUR] Proton-GE - https://github.com/GloriousEggroll/proton-ge-custom
-
-# --- programming ---------------------------------------------------
-php                         # PHP runtime, needed by phpactor - https://github.com/php/php-src
-phpactor                    # PHP LSP: completion, refactoring - https://github.com/phpactor/phpactor
-composer                    # PHP dependency manager, optional for phpactor - https://github.com/composer/composer
-tree-sitter-cli             # Tree-sitter-cli needed for treesitter.nvim - https://github.com/tree-sitter/tree-sitter/
-prettier                    # Prettier is an opinionated code formatter - https://github.com/prettier/prettier
-lua-language-server         # LSP for lua + the hyprland hl stubs - https://github.com/LuaLS/lua-language-server
-clang                       # clangd LSP for C/C++ - https://github.com/llvm/llvm-project
-pyright                     # Python LSP: types, completion, hover - https://github.com/microsoft/pyright
-ruff                        # Python linter/formatter, also an LSP - https://github.com/astral-sh/ruff
-bash-language-server        # bashls LSP for sh/bash scripts - https://github.com/bash-lsp/bash-language-server
-shellcheck                  # shell linter, gives bashls its diagnostics - https://github.com/koalaman/shellcheck
-texlab                      # LaTeX LSP: completion, \ref/\cite, build - https://github.com/latex-lsp/texlab
-tinymist                    # Typst LSP + preview/export - https://github.com/Myriad-Dreamin/tinymist
-marksman                    # Markdown LSP: links, headings, wiki-links - https://github.com/artempyanykh/marksman
-vscode-html-languageserver  # html LSP for HTML (+ embedded CSS/JS) - https://github.com/microsoft/vscode
-vscode-css-languageserver   # cssls LSP for CSS/SCSS/LESS - https://github.com/microsoft/vscode
-vscode-json-languageserver  # jsonls LSP for JSON (schema validation) - https://github.com/microsoft/vscode
-
-# --- 3D printing ---------------------------------------------------
-superslicer-bin             # [AUR] slicer for the Ender 3 - https://github.com/supermerill/SuperSlicer
-freecad                     # parametric CAD for printable parts - https://github.com/FreeCAD/FreeCAD
-
-# --- video ---------------------------------------------------------
-ffmpeg                      # encode/decode, also a CLI editor - https://ffmpeg.org
-shotcut                     # NLE - https://github.com/mltframework/shotcut
-libva-utils                 # verify VAAPI hardware encode - https://github.com/intel/libva-utils
+# --- depends on the machine ----------------------------------------
+# install.sh adds the GPU drivers, and limine-snapper-sync where limine and
+# snapper are in use: see detected_packages there.
 
 # --- fonts ---------------------------------------------------------
 ttf-jetbrains-mono-nerd     # single family, full Cyrillic - https://github.com/ryanoasis/nerd-fonts
@@ -183,7 +129,6 @@ noto-fonts                  # fallback coverage
 noto-fonts-emoji            # emoji
 
 # --- system --------------------------------------------------------
-limine-snapper-sync         # limine-snapper-sync - https://gitlab.com/Zesko/limine-snapper-sync
 stow                        # GNU stow - https://www.gnu.org/software/stow/
 polkit                      # privilege prompts - https://github.com/polkit-org/polkit
 udisks2                     # removable media mounting - https://github.com/storaged-project/udisks
@@ -191,7 +136,6 @@ pacman-contrib              # paccache, used by pacclean in .zshrc - https://git
 man-db                      # man pages
 man-pages
 brightnessctl               # brightness management - https://github.com/Hummer12007/brightnessctl
-
-# --- already installed at base (see arch-install.md) --------
-# base base-devel linux linux-firmware btrfs-progs <cpu>-ucode limine
-# efibootmgr networkmanager neovim git zsh sudo snapper snap-pac zram-generator
+base-devel                  # makepkg needs it to build from the AUR
+git                         # version control - https://git-scm.com
+networkmanager              # network, driven by network-menu - https://networkmanager.dev

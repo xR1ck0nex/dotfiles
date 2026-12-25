@@ -1,48 +1,135 @@
 #!/usr/bin/env bash
-# install.sh — bring a machine up to this configuration.
+# install.sh — bring an Arch machine up to this configuration.
 #
-# Idempotent: safe to re-run. Each stage can be run alone.
+# Asks its questions first and remembers the answers. After that only sudo, or
+# a package that fails to install, stops it. Idempotent: safe to re-run.
 #
-#   ./install.sh              everything except services
-#   ./install.sh packages     install from packages.txt (re-run after a git pull)
-#   ./install.sh check        list what packages.txt has and this machine lacks
-#   ./install.sh stow         symlink the config packages
+#   ./install.sh              all the stages below, in this order
+#   ./install.sh packages     install the package lists (re-run after a git pull)
 #   ./install.sh dirs         create the directories configs expect
-#   ./install.sh post         bat cache, gtk4 link
-#   ./install.sh services     enable system + user units  (READ THE NOTE)
-#   ./install.sh manual       print the steps no script can do
+#   ./install.sh stow         symlink the config packages, backing up what is in the way
+#   ./install.sh post         login shell, bat cache, GTK and Heroic themes, gamemode group
+#   ./install.sh services     enable system + user units
+#   ./install.sh greeter      set up greetd for the next boot
+#
+#   ./install.sh ask          change this machine's answers
+#   ./install.sh check        list what the package lists have and this machine lacks
 
 set -euo pipefail
 
 DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$DOTFILES"
 
-[[ $EUID -eq 0 ]] && { echo "Do not run as root. It uses sudo where needed."; exit 1; }
-
 say() { printf '\n\033[1;35m==>\033[0m %s\n' "$*"; }
-warn() { printf '\033[1;33m !\033[0m %s\n' "$*"; }
+warn() { printf '\033[1;33m !\033[0m %s\n' "$*" >&2; }
+die() { warn "$*"; exit 1; }
 
-# ---------------------------------------------------------------- packages
-# gpu_drivers <lspci lines>: packages for every GPU listed, one per line.
-# Laptops often have two, so each vendor is checked on its own.
-gpu_drivers() {
-	printf '%s\n' mesa lib32-mesa vulkan-mesa-layers lib32-vulkan-mesa-layers \
-				  vulkan-icd-loader lib32-vulkan-icd-loader
-	if [[ $1 == *AMD* ]]; then
-		printf '%s\n' vulkan-radeon lib32-vulkan-radeon
-	fi
-	if [[ $1 == *Intel* ]]; then
-		printf '%s\n' vulkan-intel lib32-vulkan-intel
-	fi
-	if [[ $1 == *NVIDIA* ]]; then
-		# nvidia-open is the kernel module: GTX 16xx / RTX 20xx or newer, and
-		# the stock `linux` kernel. Older cards need a legacy driver from the AUR.
-		printf '%s\n' nvidia-open nvidia-utils lib32-nvidia-utils
-	fi
+[[ $EUID -ne 0 ]] || die "Do not run as root. It uses sudo where needed."
+command -v pacman >/dev/null || die "This needs Arch Linux, or a distribution based on it."
+
+ME=$(id -un)
+NOW=$(date +%Y%m%d-%H%M%S)
+
+# --------------------------------------------------------------- questions
+# One "name=y" or "name=n" line per question. Names are the package groups
+# and "greeter".
+ANSWERS=${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/answers
+declare -A answer=()
+
+package_groups() {
+	local file
+	for file in packages-*.txt; do
+		file=${file#packages-}
+		echo "${file%.txt}"
+	done
 }
 
-# every package name in packages.txt, one per line
-listed_packages() { grep -v '^#' packages.txt | awk 'NF {print $1}'; }
+# yes_no <question>: Enter means yes
+yes_no() {
+	local reply
+	while true; do
+		read -rp "$1 [Y/n] " reply || die "No answer; run this in a terminal."
+		case $reply in
+			''|[yY]|[yY]es) return 0 ;;
+			[nN]|[nN]o)     return 1 ;;
+		esac
+	done
+}
+
+# ask <name> <question>: does nothing if this machine has already answered
+ask() {
+	[[ -z ${answer[$1]:-} ]] || return 0
+	[[ -t 0 ]] || die "Unanswered: $2 Run ./install.sh ask in a terminal first."
+	if yes_no "$2"; then answer[$1]=y; else answer[$1]=n; fi
+}
+
+questions() {
+	local name value group
+	if [[ -f $ANSWERS ]]; then
+		while IFS='=' read -r name value; do
+			if [[ -n $name && $value == [yn] ]]; then answer[$name]=$value; fi
+		done < "$ANSWERS"
+	fi
+
+	for group in $(package_groups); do
+		ask "$group" "Install $group: $(sed -n '1s/^# *//p' "packages-$group.txt")?"
+	done
+	if [[ -z $(other_login_manager) ]]; then
+		ask greeter "Use greetd as the login screen from the next boot?"
+	fi
+
+	mkdir -p "$(dirname "$ANSWERS")"
+	for name in "${!answer[@]}"; do
+		echo "$name=${answer[$name]}"
+	done | sort > "$ANSWERS"
+}
+
+chosen() { [[ ${answer[$1]:-n} == y ]]; }
+
+# ---------------------------------------------------------------- packages
+# gpu_drivers <lspci -nn lines>: packages for every GPU listed, one per line.
+# Laptops often have two, so each vendor is checked on its own.
+gpu_drivers() {
+	local gpus=$1 kernels drivers=(mesa vulkan-mesa-layers vulkan-icd-loader)
+	if [[ $gpus == *AMD* ]]; then drivers+=(vulkan-radeon); fi
+	if [[ $gpus == *Intel* ]]; then drivers+=(vulkan-intel); fi
+
+	# The open kernel module needs a GTX 16xx / RTX 20xx or newer: device ids
+	# from 1e00 up.
+	if [[ $gpus =~ \[10de:(1[ef]|[2-9a-f][0-9a-f])[0-9a-f]{2}\] ]]; then
+		drivers+=(nvidia-utils)
+		mapfile -t kernels < <(cat /usr/lib/modules/*/pkgbase | sort -u)
+		if [[ ${kernels[*]} == linux ]]; then
+			echo nvidia-open
+		else
+			printf '%s\n' nvidia-open-dkms "${kernels[@]/%/-headers}"
+		fi
+	elif [[ $gpus == *'[10de:'* ]]; then
+		warn "This NVIDIA card is too old for nvidia-open. It will run on nouveau;"
+		warn "for the legacy driver see https://wiki.archlinux.org/title/NVIDIA"
+	fi
+
+	printf '%s\n' "${drivers[@]}"
+	if chosen gaming; then printf 'lib32-%s\n' "${drivers[@]}"; fi
+}
+
+has_snapper() { [[ -f /etc/snapper/configs/root ]]; }
+
+# packages that depend on the machine and not on a choice, one per line
+detected_packages() {
+	gpu_drivers "$(lspci -nn | grep -Ei 'vga|3d|display' || true)"
+	if has_snapper && command -v limine >/dev/null; then echo limine-snapper-sync; fi
+}
+
+# every package this machine should have, one per line
+wanted_packages() {
+	local group lists=(packages.txt)
+	for group in $(package_groups); do
+		if chosen "$group"; then lists+=("packages-$group.txt"); fi
+	done
+	grep -hv '^#' "${lists[@]}" | awk 'NF {print $1}'
+	detected_packages
+}
 
 # not_installed <name>...: the ones that are missing, one per line
 not_installed() { pacman -T "$@" || true; }
@@ -50,87 +137,80 @@ not_installed() { pacman -T "$@" || true; }
 # install_missing <name>...: install what is not there yet, then offer to retry.
 # pacman installs a batch all or nothing, so one failed download or conflict
 # loses all of it. Going one by one gets everything but the culprit.
+# A retry is not --noconfirm: that answers no to replacing a conflicting package.
 install_missing() {
-	local missing p answer=a
+	local missing p answer flags=(-S --needed --removemake --skipreview)
+	mapfile -t missing < <(not_installed "$@")
+	(( ${#missing[@]} )) || return 0
+	paru "${flags[@]}" --noconfirm "${missing[@]}" || true
+
 	while mapfile -t missing < <(not_installed "$@"); (( ${#missing[@]} )); do
-		case $answer in
-			[aA]*) paru -S --needed --sudoloop "${missing[@]}" || true ;;
-			[oO]*) for p in "${missing[@]}"; do paru -S --needed --sudoloop "$p" || true; done ;;
-			*) return 0 ;;
-		esac
-		mapfile -t missing < <(not_installed "$@")
-		(( ${#missing[@]} )) || return 0
 		warn "${#missing[@]} not installed: ${missing[*]}"
 		read -rp "Retry [a]ll together, [o]ne by one, or [s]kip? " answer || return 0
+		case $answer in
+			[aA]*) paru "${flags[@]}" "${missing[@]}" || true ;;
+			[oO]*) for p in "${missing[@]}"; do paru "${flags[@]}" "$p" || true; done ;;
+			*) return 0 ;;
+		esac
 	done
 }
 
 # also useful on its own after a git pull, which installs nothing
 check() {
 	local wanted missing
-	mapfile -t wanted < <(listed_packages)
+	mapfile -t wanted < <(wanted_packages)
 	mapfile -t missing < <(not_installed "${wanted[@]}")
 	if (( ${#missing[@]} )); then
-		warn "In packages.txt but not installed:"
+		warn "Wanted here but not installed:"
 		printf '    %s\n' "${missing[@]}"
 		warn "Run ./install.sh packages to install them."
 	else
-		say "Everything in packages.txt is installed."
+		say "Every package wanted here is installed."
 	fi
 }
 
+has_multilib() { pacman-conf --repo-list | grep -x multilib >/dev/null; }
+
+# Steam and every lib32-* package need it
+enable_multilib() {
+	has_multilib && return
+	say "Enabling multilib"
+	sudo sed -i".bak-$NOW" '/^#\[multilib\]$/,/^#Include/ s/^#//' /etc/pacman.conf
+	has_multilib || die "Could not enable [multilib]; uncomment it in /etc/pacman.conf."
+}
+
+bootstrap_paru() {
+	paru --version &>/dev/null && return   # also false if an update broke it
+	say "Bootstrapping paru"
+	local tmp
+	sudo pacman -S --needed --noconfirm base-devel git
+	tmp=$(mktemp -d)
+	git clone https://aur.archlinux.org/paru-bin.git "$tmp/paru-bin"
+	( cd "$tmp/paru-bin" && makepkg -si --noconfirm )
+	rm -rf "$tmp"
+}
+
 packages() {
-	say "Checking multilib"
-	if ! grep -q '^\[multilib\]' /etc/pacman.conf; then
-		warn "[multilib] is not enabled in /etc/pacman.conf."
-		warn "Steam and every lib32-* package need it. Uncomment the section, then re-run."
-		exit 1
-	fi
+	if chosen gaming; then enable_multilib; fi
 
-	if ! command -v paru >/dev/null; then
-		say "Bootstrapping paru"
-		sudo pacman -S --needed --noconfirm base-devel git
-		tmp=$(mktemp -d)
-		git clone https://aur.archlinux.org/paru-bin.git "$tmp/paru-bin"
-		( cd "$tmp/paru-bin" && makepkg -si --noconfirm )
-		rm -rf "$tmp"
-	fi
+	say "Updating the system"
+	# installing on top of an old package database breaks things
+	sudo pacman -Syu --noconfirm
+	bootstrap_paru
 
-	say "Verifying every package name resolves"
-	local wanted=() unknown=() p a
-	while read -r p; do
-		if paru -Si "$p" >/dev/null 2>&1; then wanted+=("$p"); else unknown+=("$p"); fi
-	done < <(listed_packages)
-
+	say "Checking that every package name still exists"
+	local wanted known unknown
+	mapfile -t wanted < <(wanted_packages | sort -u)
+	mapfile -t known < <(paru -Si "${wanted[@]}" 2>/dev/null | awk '/^Name / {print $3}' | sort -u)
+	(( ${#known[@]} )) || die "No package could be looked up. Is the network up?"
+	mapfile -t unknown < <(comm -23 <(printf '%s\n' "${wanted[@]}") <(printf '%s\n' "${known[@]}"))
 	if (( ${#unknown[@]} )); then
-		warn "These names do not resolve — AUR packages get renamed and dropped:"
+		warn "Skipping these: AUR packages get renamed and dropped. Fix the package lists."
 		printf '    %s\n' "${unknown[@]}"
-		warn "Fix packages.txt or continue without them."
-		read -rp "Continue? [y/N] " a; [[ $a == [yY] ]] || exit 1
-	fi
-
-	say "Choosing GPU drivers based on vendor"
-	local gpus drivers=()
-	gpus="$(lspci | grep -Ei 'vga|3d|display' || true)"
-
-	if [[ -z "$gpus" ]]; then
-		warn "No GPU detected - no drivers will be installed"
-	else
-		echo "$gpus"
-		mapfile -t drivers < <(gpu_drivers "$gpus")
 	fi
 
 	say "Installing"
-	install_missing "${drivers[@]}" "${wanted[@]}"
-
-	say "Removing orphans"
-	local orphans
-	mapfile -t orphans < <(paru -Qdtq)
-	# with no targets paru fails, and set -e would end the script here
-	if (( ${#orphans[@]} )); then
-		paru -Rsnu "${orphans[@]}" || warn "Orphans were not removed"
-	fi
-
+	install_missing "${known[@]}"
 	check
 }
 
@@ -141,15 +221,44 @@ dirs() {
 	# mpd refuses to start, compinit complains.
 	mkdir -p ~/Pictures/Screenshots ~/Music ~/.config/mpd/playlists \
 	         ~/.cache/zsh ~/.local/bin ~/.config/gtk-4.0
-	# LibreWolf keeps its profiles here; stow must link only the overrides file
-	mkdir -p ~/.config/librewolf/librewolf
+	# Programs write here too. Without a real directory stow links the whole
+	# of it, and they would write into the repo.
+	mkdir -p ~/.config/librewolf/librewolf ~/.config/systemd/user \
+	         ~/.local/share/applications
 }
 
 # -------------------------------------------------------------------- stow
+# in_the_way <package> <file in it>: what stops stow from linking that file, if
+# anything. A symlink is reported itself, never something behind it.
+in_the_way() {
+	local package=$1 path='' part parts
+	IFS=/ read -ra parts <<< "$2"
+	for part in "${parts[@]}"; do
+		path+=/$part
+		if [[ $HOME$path -ef $package$path ]]; then return; fi   # linked already
+		if [[ -L $HOME$path ]]; then break; fi
+		if [[ ! -e $HOME$path ]]; then return; fi
+		if [[ ! -d $HOME$path ]]; then break; fi
+	done
+	echo "${path#/}"
+}
+
+back_up_conflicts() {
+	local file path backup=$HOME/.dotfiles-backup/$NOW
+	while read -r file; do
+		path=$(in_the_way "${file%%/*}" "${file#*/}")
+		[[ -n $path ]] || continue
+		mkdir -p "$(dirname "$backup/$path")"
+		mv -n "$HOME/$path" "$backup/$path"
+		warn "Moved ~/$path to $backup/"
+	done < <(find -- */ -type f)
+}
+
 stow_all() {
 	say "Stowing"
-	# */ matches directories only, so README.md, install.sh and packages.txt
-	# are not treated as packages.
+	back_up_conflicts
+	# */ matches directories only, so README.md, install.sh and the package
+	# lists are not treated as packages.
 	# --restow unstows first, pruning links to files deleted since last run.
 	stow --target="$HOME" --restow */
 	say "Symlinks in the repo (should print nothing):"
@@ -157,75 +266,223 @@ stow_all() {
 }
 
 # -------------------------------------------------------------------- post
+gtk_theme() {
+	say "Applying the GTK theme"
+	# GTK4 has no theme-directory mechanism — adwaita is compiled in and the
+	# only override is CSS loaded directly. Not tracked in the repo because
+	# it is reproducible from the installed theme package.
+	local css
+	for css in /usr/share/themes/rose-pine*/gtk-4.0/gtk.css; do
+		[[ -f $css ]] && { ln -sf "$css" ~/.config/gtk-4.0/gtk.css; break; }
+	done
+	[[ -L ~/.config/gtk-4.0/gtk.css ]] || warn "No rose-pine gtk-4.0/gtk.css found; is the theme installed?"
+
+	# On Wayland GTK3 reads gsettings and not settings.ini, so copy them over.
+	local key value
+	while read -r key value; do
+		value=$(sed -n "s/^$value=//p" gtk/.config/gtk-3.0/settings.ini)
+		gsettings set org.gnome.desktop.interface "$key" "$value" || warn "Could not set the GTK $key"
+	done <<-'EOF'
+		gtk-theme     gtk-theme-name
+		icon-theme    gtk-icon-theme-name
+		font-name     gtk-font-name
+		cursor-theme  gtk-cursor-theme-name
+		cursor-size   gtk-cursor-theme-size
+	EOF
+}
+
+# edit_json <file> <jq arguments>...: edit it in place, starting from {}
+edit_json() {
+	local file=$1 new
+	shift
+	mkdir -p "$(dirname "$file")"
+	[[ -s $file ]] || echo '{}' > "$file"
+	new=$(jq "$@" "$file")
+	printf '%s\n' "$new" > "$file"
+}
+
+heroic_theme() {
+	command -v heroic >/dev/null || return 0
+	say "Applying the Heroic theme"
+	if pgrep -f /opt/Heroic/ >/dev/null; then
+		warn "Heroic is running and would undo this. Close it and run ./install.sh post"
+		return
+	fi
+	# Heroic does not fill in the Wine folders if the file exists without them.
+	edit_json ~/.config/heroic/config.json \
+		--arg themes "$HOME/.config/heroic-themes" --arg wine "$HOME/Games/Heroic/Prefixes" '
+		.version //= "v0"
+		| .defaultSettings = {
+			winePrefix: ($wine + "/default"),
+			defaultWinePrefix: $wine,
+			defaultWinePrefixDir: $wine
+		} + .defaultSettings + { customThemesPath: $themes }'
+	edit_json ~/.config/heroic/store/config.json '.theme //= "rose-pine.css"'
+}
+
 post() {
+	if [[ $(getent passwd "$ME" | cut -d: -f7) != */zsh ]]; then
+		say "Making zsh the login shell"
+		sudo chsh -s /usr/bin/zsh "$ME"
+	fi
+
 	say "Rebuilding bat's theme cache"
 	# bat will not see a theme in its themes/ dir until this runs
 	bat cache --build
 
-	say "Linking the GTK4 stylesheet"
-	# GTK4 has no theme-directory mechanism — adwaita is compiled in and the
-	# only override is CSS loaded directly. Not tracked in the repo because
-	# it is reproducible from the installed theme package.
-	local gtk4
-	for gtk4 in /usr/share/themes/rose-pine*/gtk-4.0/gtk.css; do
-		[[ -f $gtk4 ]] && { ln -sf "$gtk4" ~/.config/gtk-4.0/gtk.css; break; }
-	done
-	[[ -L ~/.config/gtk-4.0/gtk.css ]] || warn "No rose-pine gtk-4.0/gtk.css found; is the theme installed?"
+	gtk_theme
+	heroic_theme
+
+	# lets SUPER+ALT+G switch the CPU governor
+	if getent group gamemode >/dev/null && [[ " $(id -nG "$ME") " != *' gamemode '* ]]; then
+		say "Adding $ME to the gamemode group"
+		sudo gpasswd -a "$ME" gamemode
+	fi
 }
 
 # ---------------------------------------------------------------- services
+# existing_units --system|--user <unit>...: the ones that exist, one per line
+existing_units() {
+	local scope=$1 unit
+	shift
+	for unit in "$@"; do
+		if systemctl "$scope" cat "$unit" &>/dev/null; then
+			echo "$unit"
+		else
+			warn "No such unit, skipped: $unit"
+		fi
+	done
+}
+
+# the network manager in use, if it is not NetworkManager
+other_network_manager() {
+	local unit
+	! systemctl is-enabled --quiet NetworkManager 2>/dev/null || return 0
+	for unit in systemd-networkd dhcpcd connman iwd; do
+		if systemctl is-active --quiet "$unit"; then echo "$unit"; return; fi
+	done
+}
+
 services() {
-	warn "greetd is NOT enabled here."
-	warn "A broken greetd config means no way to log in graphically. Test it"
-	warn "with 'greetd --config ...' or from a TTY before enabling it by hand."
+	local system=(bluetooth fstrim.timer) other
+	local user=(mpd mpd.socket mpd-mpris playerctld syncthing kcd waybar hypridle hyprpolkitagent)
 
 	say "System units"
-	sudo systemctl enable --now NetworkManager bluetooth fstrim.timer snapper-cleanup.timer limine-snapper-sync.service
+	other=$(other_network_manager)
+	if [[ -n $other ]]; then
+		warn "$other runs the network here, so NetworkManager is left off: two would fight."
+		warn "network-menu needs NetworkManager. To switch, disable $other, then re-run this."
+	else
+		system+=(NetworkManager)
+	fi
+	if has_snapper; then
+		system+=(snapper-cleanup.timer)
+		if command -v limine >/dev/null; then system+=(limine-snapper-sync.service); fi
+	fi
+	mapfile -t system < <(existing_units --system "${system[@]}")
+	sudo systemctl enable --now "${system[@]}" || warn "Not every system unit started."
 
 	say "User units"
 	systemctl --user daemon-reload
-	systemctl --user enable --now mpd mpd.socket mpd-mpris playerctld syncthing waybar hypridle hyprpolkitagent
+	mapfile -t user < <(existing_units --user "${user[@]}")
+	systemctl --user enable "${user[@]}" || warn "Not every user unit was enabled."
+	# most of them need the compositor; otherwise the next login starts them
+	if systemctl --user is-active --quiet graphical-session.target; then
+		systemctl --user start "${user[@]}" || warn "Not every user unit started."
+	fi
 }
 
-# ------------------------------------------------------------------ manual
-manual() {
-	cat <<'EOF'
+# ----------------------------------------------------------------- greeter
+# the login manager in use, if it is not greetd
+other_login_manager() {
+	local unit
+	unit=$(readlink /etc/systemd/system/display-manager.service) || return 0
+	unit=${unit##*/}
+	if [[ $unit != greetd.service ]]; then echo "$unit"; fi
+}
 
-Steps no script can do — GUI clicks and per-machine values:
+greeter() {
+	local config=/etc/greetd/config.toml battery='' new other tool
+	other=$(other_login_manager)
+	if [[ -n $other ]]; then
+		warn "$other is the login screen here, so greetd is left alone."
+		return
+	fi
+	chosen greeter || return 0
 
-  services            ./install.sh services
-                      (not part of the full install; without it hypridle,
-                       and so the idle lock, never starts)
+	say "Setting up greetd"
+	# a login screen that cannot start its program means no graphical login
+	for tool in greetd tuigreet start-hyprland; do
+		if ! command -v "$tool" >/dev/null; then
+			warn "$tool is missing, so greetd was not enabled."
+			return
+		fi
+	done
+	if compgen -G '/sys/class/power_supply/BAT*' >/dev/null; then battery=' --battery'; fi
 
-  tui-greet           edit /etc/greetd/config.toml and enable greetd.service
+	new=$(cat <<-EOF
+		[terminal]
+		vt = 1
 
-  nwg-look            pick rose-pine theme, icons, cursor, font -> Apply
-                      (writes gtk-3.0/settings.ini AND a binary dconf db,
-                       which is why it is not tracked)
+		[default_session]
+		command = "tuigreet --asterisks$battery --time --user-menu --cmd start-hyprland"
+	EOF
+	)
+	if [[ ! -f $config || $(< "$config") != "$new" ]]; then
+		if [[ -f $config ]]; then sudo cp -a "$config" "$config.bak-$NOW"; fi
+		sudo mkdir -p "${config%/*}"
+		sudo tee "$config" <<< "$new" >/dev/null
+	fi
+	# not --now: that would take over the terminal this runs in
+	sudo systemctl enable greetd
+	if [[ $(systemctl get-default) != graphical.target ]]; then
+		sudo systemctl set-default graphical.target
+	fi
+}
 
-  Heroic              Accessibility -> Custom Themes Path ->
-                      ~/.config/heroic-themes
+# --------------------------------------------------------------------- all
+# keep sudo from asking again after a long build
+keep_sudo() {
+	sudo -v
+	while sleep 60; do sudo -nv || exit; done &>/dev/null &
+	# shellcheck disable=SC2064  # this process, now
+	trap "kill $! 2>/dev/null || true" EXIT
+}
 
-  game mode           sudo gpasswd -a "$USER" gamemode, then log in again
-                      (lets SUPER+ALT+G switch the CPU governor)
+all() {
+	cat <<-EOF
 
-For the OS-level install (partitioning, btrfs subvolumes, limine, snapper,
-zram), see arch-install.md.
+		This updates the system, installs the packages (AUR ones without showing
+		their build files), links the configs, and sets zsh, the themes and the
+		services. Files in the way are moved to ~/.dotfiles-backup.
 
-EOF
+	EOF
+	yes_no "Start?" || exit 0
+	keep_sudo
+	packages
+	dirs
+	stow_all
+	post
+	services
+	greeter
+
+	local wallpaper
+	wallpaper=$(sed -n 's/^[[:space:]]*path = //p' hypr/.config/hypr/hyprpaper.conf)
+	wallpaper=${wallpaper/#\$HOME/$HOME}
+	say "Done. Reboot to finish."
+	if [[ ! -f $wallpaper ]]; then warn "There is no wallpaper yet: put one at $wallpaper"; fi
 }
 
 # -------------------------------------------------------------------- main
 case "${1:-all}" in
-	packages) packages ;;
-	check)    check ;;
+	all)      questions; all ;;
+	packages) questions; packages ;;
 	dirs)     dirs ;;
 	stow)     stow_all ;;
 	post)     post ;;
 	services) services ;;
-	manual)   manual ;;
-	all)      packages; dirs; stow_all; post; manual; check ;;
-	*)        sed -n '2,13p' "$0"; exit 1 ;;
+	greeter)  questions; greeter ;;
+	ask)      rm -f "$ANSWERS"; questions ;;
+	check)    questions; check ;;
+	*)        sed -n '2,/^$/s/^# \{0,1\}//p' "$0"; exit 1 ;;
 esac
-
-

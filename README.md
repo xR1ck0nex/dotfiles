@@ -41,14 +41,25 @@ bin/.local/bin/network-menu  ->   ~/.local/bin/network-menu
 
 ```bash
 git clone <remote> ~/dotfiles && cd ~/dotfiles
-./install.sh            # packages, dirs, stow, post-install, then prints manual steps
-./install.sh manual     # reprint the manual steps
+./install.sh
 ```
 
-Stages run individually: `packages`, `check`, `dirs`, `stow`, `post`, `services`, `manual`.
+It asks a few questions first (which optional packages, whether to use greetd as
+the login screen), then runs on its own. Only sudo, or a package that fails to
+install, stops it. Reboot when it is done.
 
-`services` is deliberately excluded from `all`, and greetd is excluded from
-`services` — a broken greeter means no graphical login.
+It works on an existing Arch install too:
+
+- files in the way of a config are moved to `~/.dotfiles-backup`, not overwritten
+- another login manager or network manager that is already in use is left alone
+- GPU drivers, snapper and limine units are only added where they apply
+
+The answers are kept in `~/.local/state/dotfiles/answers`; `./install.sh ask`
+changes them. Stages also run individually: `packages`, `dirs`, `stow`, `post`,
+`services`, `greeter`. `./install.sh help` describes them.
+
+AUR packages are installed without showing their build files first. To review
+them, install them with `paru` before running the script.
 
 For the OS install underneath this (partitioning, btrfs subvolumes, limine,
 snapper, zram) see [**arch-install.md**.](https://git.h0stb3rry.org/r1ck/dotfiles/src/branch/main/arch-install.md)
@@ -106,9 +117,9 @@ state. Stow links a whole directory if the target does not exist, and MPD would
 then write *into the repo*. `install.sh dirs` creates `~/.config/mpd` first, so
 only `mpd.conf` is linked: run `dirs` before `stow`.
 
-**nwg-look's output.** It writes `gtk-3.0/settings.ini` (tracked) *and* a binary
-dconf database (not trackable). Half-tracked state is worse than none, so
-running nwg-look is a manual step.
+**The GTK settings database.** GTK3 on Wayland reads a binary dconf database,
+which cannot be tracked. `install.sh post` fills it from
+`gtk-3.0/settings.ini`, so change the theme there and not in nwg-look.
 
 ---
 
@@ -116,7 +127,8 @@ running nwg-look is a manual step.
 
 ```bash
 git pull
-stow --target=$HOME --restow */     # --restow prunes links to deleted files
+./install.sh dirs
+./install.sh stow                   # also prunes links to deleted files
 ./install.sh check                  # packages added to the list since; git pull installs nothing
 ```
 
@@ -137,14 +149,16 @@ find . -path ./.git -prune -o -size +100k -print  # something large crept in
 git check-ignore -v <path>                        # which rule matches
 ```
 
-Package manifest drift:
+Installed explicitly but listed nowhere:
 
 ```bash
-comm -23 <(grep -v '^#' packages.txt | awk 'NF {print $1}' | sort -u) <(pacman -Qq | sort)
-comm -13 <(grep -v '^#' packages.txt | awk 'NF {print $1}' | sort -u) <(pacman -Qeq | sort)
+comm -13 <(cat packages*.txt | grep -v '^#' | awk 'NF {print $1}' | sort -u) <(pacman -Qeq | sort)
 ```
 
-**Every comment in [`packages.txt`](https://git.h0stb3rry.org/r1ck/dotfiles/src/branch/main/packages.txt) must start at column 0** — indented comments
+`packages.txt` is for every machine. Each `packages-<group>.txt` is an optional
+group the installer asks about, described by its first line.
+
+**Every comment in [`packages.txt`](https://git.h0stb3rry.org/r1ck/dotfiles/src/branch/main/packages.txt) and the group files must start at column 0** — indented comments
 are not filtered by `grep -v '^#'` and `awk` then emits `#` as a package name.
 
 ---

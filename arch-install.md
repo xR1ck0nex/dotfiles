@@ -2,7 +2,7 @@
 
 A reproducible base install for any machine this configuration runs on.
 Ends at a booting system with snapshots and rollback; the desktop itself is
-`install.sh` plus the manual steps in the README.
+`install.sh`, which also sets up multilib and paru.
 
 Works on UEFI and on legacy BIOS (coreboot/SeaBIOS included). Where they
 differ, both paths are given.
@@ -318,29 +318,13 @@ sudo systemctl mask systemd-boot-random-seed.service   # systemd-boot feature; l
 sudo rm -rf /boot/loader
 ```
 
-## 12. Multilib + AUR helper
-
-`[multilib]` in `/etc/pacman.conf` - required for Steam and any `lib32-*`
-package. Skip on a machine that will never need 32-bit libraries.
-
-```
-[multilib]
-Include = /etc/pacman.d/mirrorlist
-```
-
-```bash
-sudo pacman -Sy
-git clone https://aur.archlinux.org/paru-bin.git
-cd paru-bin && makepkg -si
-```
-
-## 13. Baseline snapshot
+## 12. Baseline snapshot
 
 ```bash
 sudo snapper -c root create -d "clean base install"
 ```
 
-From here: clone the dotfiles repo and run `./install.sh`.
+From here: clone the dotfiles repo to `~/dotfiles` and run `./install.sh`.
 
 ---
 

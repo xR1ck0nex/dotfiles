@@ -1,0 +1,8 @@
+# Steam, Heroic, gamemode, gamescope and Proton-GE (turns on multilib)
+
+heroic-games-launcher-bin   # FOSS game launcher for Linux - https://github.com/Heroic-Games-Laucnher/HeroicGamesLauncher
+steam                       # https://store.steampowered.com
+gamemode                    # CPU governor during games - https://github.com/FeralInteractive/gamemode
+lib32-gamemode
+gamescope                   # scaling, fps cap, HDR - https://github.com/ValveSoftware/gamescope
+proton-ge-custom-bin        # [AUR] Proton-GE - https://github.com/GloriousEggroll/proton-ge-custom

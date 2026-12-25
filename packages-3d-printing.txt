@@ -1,0 +1,4 @@
+# SuperSlicer and FreeCAD
+
+superslicer-bin             # [AUR] slicer for the Ender 3 - https://github.com/supermerill/SuperSlicer
+freecad                     # parametric CAD for printable parts - https://github.com/FreeCAD/FreeCAD

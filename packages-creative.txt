@@ -1,0 +1,9 @@
+# GIMP, Blender, OBS, Shotcut
+
+gimp                        # raster image editing - https://www.gimp.org
+blender                     # 3D - https://projects.blender.org
+obs-studio                  # screen recording and streaming - https://github.com/obsproject/obs-studio
+
+ffmpeg                      # encode/decode, also a CLI editor - https://ffmpeg.org
+shotcut                     # NLE - https://github.com/mltframework/shotcut
+libva-utils                 # verify VAAPI hardware encode - https://github.com/intel/libva-utils

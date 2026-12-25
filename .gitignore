@@ -23,7 +23,7 @@ xdg/.local/share/**
 !nvim/**
 !kvantum/**
 !arch-install.md
-!packages.txt
+!packages*.txt
 !README.md
 !install.sh
 !systemd/**

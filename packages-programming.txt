@@ -1,0 +1,18 @@
+# language servers, linters and formatters for neovim
+
+php                         # PHP runtime, needed by phpactor - https://github.com/php/php-src
+phpactor                    # PHP LSP: completion, refactoring - https://github.com/phpactor/phpactor
+composer                    # PHP dependency manager, optional for phpactor - https://github.com/composer/composer
+prettier                    # Prettier is an opinionated code formatter - https://github.com/prettier/prettier
+lua-language-server         # LSP for lua + the hyprland hl stubs - https://github.com/LuaLS/lua-language-server
+clang                       # clangd LSP for C/C++ - https://github.com/llvm/llvm-project
+pyright                     # Python LSP: types, completion, hover - https://github.com/microsoft/pyright
+ruff                        # Python linter/formatter, also an LSP - https://github.com/astral-sh/ruff
+bash-language-server        # bashls LSP for sh/bash scripts - https://github.com/bash-lsp/bash-language-server
+shellcheck                  # shell linter, gives bashls its diagnostics - https://github.com/koalaman/shellcheck
+texlab                      # LaTeX LSP: completion, \ref/\cite, build - https://github.com/latex-lsp/texlab
+tinymist                    # Typst LSP + preview/export - https://github.com/Myriad-Dreamin/tinymist
+marksman                    # Markdown LSP: links, headings, wiki-links - https://github.com/artempyanykh/marksman
+vscode-html-languageserver  # html LSP for HTML (+ embedded CSS/JS) - https://github.com/microsoft/vscode
+vscode-css-languageserver   # cssls LSP for CSS/SCSS/LESS - https://github.com/microsoft/vscode
+vscode-json-languageserver  # jsonls LSP for JSON (schema validation) - https://github.com/microsoft/vscode
