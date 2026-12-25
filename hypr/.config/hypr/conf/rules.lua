@@ -31,6 +31,18 @@ hl.window_rule({
 	immediate = true,
 })
 
+-- windows that are watched while another one has focus stay bright
+local passive = {
+	["video"]         = { content = "video" },
+	["mpv"]           = { class = "^(mpv)$" },
+	["pinned"]        = { pin = true },
+	["pip"]           = { title = "^(?i)picture.in.picture$" },
+	["browser-video"] = { class = "^(librewolf|chrom.*)$", title = ".*(YouTube|Twitch|Netflix|Prime Video|Disney\\+|Crunchyroll|Vimeo|Jellyfin|Plex).*" },
+}
+for name, match in pairs(passive) do
+	hl.window_rule({ name = "no-dim-" .. name, match = match, no_dim = true })
+end
+
 
 ------------------------
 ---- WORKSPACE RULES --
