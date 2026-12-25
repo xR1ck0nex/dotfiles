@@ -94,12 +94,13 @@ hl.bind("XF86AudioNext", hl.dsp.exec_cmd("playerctl next"),       { locked = tru
 hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"),   { locked = true })
 
 ---- screenshots ----
-hl.bind(mainMod .. " + CTRL + S",           hl.dsp.exec_cmd('grim -g "$(slurp)" - | wl-copy'))
+hl.bind(mainMod .. " + CTRL + S",           hl.dsp.exec_cmd('area=$(slurp) && grim -g "$area" - | wl-copy'))
 hl.bind(mainMod .. " + S",    hl.dsp.exec_cmd('grim -g "$(slurp)" ~/Pictures/Screenshots/$(date +%d%m%Y-%H%M%S).png'))
 hl.bind(mainMod .. " + SHIFT + S",    hl.dsp.exec_cmd('grim ~/Pictures/Screenshots/$(date +%d%m%Y-%H%M%S).png'))
 
 ---- clipboard history via the launcher's dmenu mode ----
-hl.bind(mainMod .. " + C", hl.dsp.exec_cmd("cliphist list | hyprlauncher --dmenu | cliphist decode | wl-copy"))
+-- Esc must not reach wl-copy: with no input it would empty the clipboard.
+hl.bind(mainMod .. " + C", hl.dsp.exec_cmd([[item=$(cliphist list | hyprlauncher --dmenu) && [ -n "$item" ] && printf '%s\n' "$item" | cliphist decode | wl-copy]]))
 hl.bind(mainMod .. " + SHIFT + C", hl.dsp.exec_cmd("cliphist wipe && notify-send 'Clipboard' 'History wiped'"))
 
 ---- notifications ---
