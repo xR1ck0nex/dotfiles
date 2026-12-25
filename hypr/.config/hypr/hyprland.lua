@@ -23,11 +23,21 @@ hl.monitor({
 -------------------------------------
 
 -- See https://wiki.hypr.land/Configuring/Variables/ 
+
+-- waybar's hover border is the same fade
+local active_border   = { colors = { theme.iris, theme.highlightMed }, angle = 45 }
+local inactive_border = theme.highlightMed
+
 hl.config({
 	general = {
-		gaps_in = 5,
+		gaps_in = 6,    -- each side, so 12 between windows
 		gaps_out = 12,  -- waybar's side margin
-		border_size = 0,
+		border_size = 2,
+
+		col = {
+			active_border   = active_border,
+			inactive_border = inactive_border,
+		},
 
 		resize_on_border = false,
 		allow_tearing = true,
@@ -35,6 +45,11 @@ hl.config({
 	},
 
 	group = {
+		col = {
+			border_active   = active_border,
+			border_inactive = inactive_border,
+		},
+
 		groupbar = {
 			height          = 15,
 			font_size       = 11,
