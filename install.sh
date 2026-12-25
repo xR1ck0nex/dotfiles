@@ -168,10 +168,6 @@ Steps no script can do — GUI clicks and per-machine values:
   Heroic              Accessibility -> Custom Themes Path ->
                       ~/.config/heroic-themes
 
-  waybar              config.jsonc "temperature" -> hwmon-path differs per
-                      machine:
-                        for f in /sys/class/hwmon/*/name; do echo "$f: $(cat $f)"; done
-
 For the OS-level install (partitioning, btrfs subvolumes, limine, snapper,
 zram), see arch-install.md.
 

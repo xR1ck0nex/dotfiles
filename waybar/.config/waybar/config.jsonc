@@ -57,10 +57,13 @@
 	},
 
 	"temperature": {
-		// REQUIRED: point this at your sensor, or the module shows nothing.
-		//   for f in /sys/class/hwmon/*/name; do echo "$f: $(cat $f)"; done
-		// k10temp = CPU package, amdgpu = GPU
-		"hwmon-path": "/sys/class/hwmon/hwmon2/temp1_input",
+		// CPU sensor; the first path that exists is used. These are fixed device
+		// paths, unlike /sys/class/hwmon/hwmonN, whose numbers can change per boot.
+		"hwmon-path-abs": [
+			"/sys/devices/platform/coretemp.0/hwmon",        // Intel
+			"/sys/devices/pci0000:00/0000:00:18.3/hwmon"     // AMD (k10temp)
+		],
+		"input-filename": "temp1_input",
 		"critical-threshold": 85,
 		"format": "{temperatureC}°C",
 		"format-critical": "{temperatureC}°C !",
