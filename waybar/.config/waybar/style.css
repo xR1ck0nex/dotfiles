@@ -175,8 +175,12 @@ window#waybar.empty #window {
 	border-radius: 12px;
 }
 
-/* after a reload in silence waybar shows the hidden label again, empty */
-#cava.silent { padding: 0; }
+/* after a reload in silence waybar shows the hidden label again, empty but 1px
+   wide: without a background it does not cover the group's rounded corner */
+#cava.silent {
+	padding: 0;
+	background: none;
+}
 
 #mpris {
 	color: @foam;
@@ -244,6 +248,10 @@ tooltip {
 	border: 1px solid @overlay;
 	border-radius: 12px;
 }
+
+/* GTK tells the compositor which corners are see-through from this node's
+   radius; at 0 they are drawn as dark squares */
+tooltip decoration { border-radius: 12px; }
 
 tooltip label {
 	color: @text;
