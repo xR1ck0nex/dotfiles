@@ -63,6 +63,11 @@ machine. If you choose to review them, the repository packages install on their
 own first, then paru shows the build files and waits for you before it builds
 anything. Otherwise they install without being shown.
 
+The wallpapers come from [rose-pine/wallpapers](https://github.com/rose-pine/wallpapers),
+cloned into `~/Pictures/Wallpapers` (about 300 MB). The default is
+`os/arch-btw.png`; `hypr/.config/hypr/hyprpaper.conf` picks another. If the default is
+already there, or the folder holds something else, it is left alone.
+
 For the OS install underneath this (partitioning, btrfs subvolumes, limine,
 snapper, zram) see [**arch-install.md**.](https://git.h0stb3rry.org/r1ck/dotfiles/src/branch/main/arch-install.md)
 

@@ -9,7 +9,8 @@
 #   ./install.sh packages     install the package lists (re-run after a git pull)
 #   ./install.sh dirs         create the directories configs expect
 #   ./install.sh stow         symlink the config packages, backing up what is in the way
-#   ./install.sh post         login shell, bat cache, GTK and Heroic themes, gamemode group
+#   ./install.sh post         login shell, wallpapers, bat cache, GTK and Heroic themes,
+#                             gamemode group
 #   ./install.sh services     enable system + user units
 #   ./install.sh greeter      set up greetd for the next boot
 #
@@ -349,6 +350,17 @@ heroic_theme() {
 	edit_json ~/.config/heroic/store/config.json '.theme //= "rose-pine.css"'
 }
 
+# The one hyprpaper.conf names is in this collection, and so are others to pick.
+wallpapers() {
+	local wallpaper
+	wallpaper=$(sed -n 's/^[[:space:]]*path = //p' hypr/.config/hypr/hyprpaper.conf)
+	wallpaper=${wallpaper/#\$HOME/$HOME}
+	[[ ! -f $wallpaper ]] || return 0
+	say "Downloading the wallpapers (about 300 MB)"
+	git clone --depth 1 https://github.com/rose-pine/wallpapers.git ~/Pictures/Wallpapers || true
+	[[ -f $wallpaper ]] || warn "No wallpaper at $wallpaper: put one there or change hyprpaper.conf."
+}
+
 post() {
 	if [[ $(getent passwd "$ME" | cut -d: -f7) != */zsh ]]; then
 		say "Making zsh the login shell"
@@ -367,6 +379,8 @@ post() {
 		say "Adding $ME to the gamemode group"
 		sudo gpasswd -a "$ME" gamemode
 	fi
+
+	wallpapers
 }
 
 # ---------------------------------------------------------------- services
@@ -482,8 +496,8 @@ all() {
 	cat <<-EOF
 
 		This updates the system, installs the packages, links the configs, and sets
-		zsh, the themes and the services. Files in the way are moved to
-		~/.dotfiles-backup.
+		zsh, the themes, the wallpaper and the services. Files in the way are moved
+		to ~/.dotfiles-backup.
 
 	EOF
 	if ! chosen aur_review; then warn "AUR packages install without showing their build files."; fi
@@ -496,11 +510,7 @@ all() {
 	services
 	greeter
 
-	local wallpaper
-	wallpaper=$(sed -n 's/^[[:space:]]*path = //p' hypr/.config/hypr/hyprpaper.conf)
-	wallpaper=${wallpaper/#\$HOME/$HOME}
 	say "Done. Reboot to finish."
-	if [[ ! -f $wallpaper ]]; then warn "There is no wallpaper yet: put one at $wallpaper"; fi
 }
 
 # -------------------------------------------------------------------- main
