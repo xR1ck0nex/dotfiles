@@ -62,7 +62,7 @@ hl.config({
 	decoration = {
 		rounding = 12,
 		dim_inactive = true,
-		dim_strength = 0.15,
+		dim_strength = 0.3,
 
 		shadow = { enabled = false },
 
