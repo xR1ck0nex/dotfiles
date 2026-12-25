@@ -205,6 +205,9 @@ Steps no script can do — GUI clicks and per-machine values:
   Heroic              Accessibility -> Custom Themes Path ->
                       ~/.config/heroic-themes
 
+  game mode           sudo gpasswd -a "$USER" gamemode, then log in again
+                      (lets SUPER+ALT+G switch the CPU governor)
+
 For the OS-level install (partitioning, btrfs subvolumes, limine, snapper,
 zram), see arch-install.md.
 
