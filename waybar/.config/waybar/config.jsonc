@@ -44,13 +44,13 @@
 	},
 
 	"cpu": {
-		"format": "CPU {usage:>2}%",
+		"format": "󰻠 {usage:>2}%",
 		"interval": 3,
 		"on-click": "foot btop"
 	},
 
 	"memory": {
-		"format": "RAM {percentage:>2}%",
+		"format": "  {percentage:>2}%",
 		"tooltip-format": "{used:0.1f}G / {total:0.1f}G",
 		"interval": 5,
 		"on-click": "foot btop"
@@ -65,8 +65,8 @@
 		],
 		"input-filename": "temp1_input",
 		"critical-threshold": 85,
-		"format": "{temperatureC}°C",
-		"format-critical": "{temperatureC}°C !",
+		"format": "󰔏 {temperatureC}°C",
+		"format-critical": "󰸁 {temperatureC}°C",
 		"on-click": "foot btop",
 		"interval": 5
 	},
@@ -118,8 +118,8 @@
 
 	"hyprland/language": {
 		"format": "{}",
-		"format-en": "EN",
-		"format-ru": "RU",
+		"format-en": "󰌌 EN",
+		"format-ru": "󰌌 RU",
 		"tooltip": false
 	},
 
@@ -129,8 +129,9 @@
 	},
 
 	"wireplumber": {
-		"format": "VOL {volume:>2}%",
-		"format-muted": "VOL ---",
+		"format": "{icon} {volume:>2}%",
+		"format-icons": ["󰕿", "󰖀", "󰕾"],
+		"format-muted": "󰝟",
 		"reverse-scrolling": true,
 		"on-click": "foot wiremix",
 		"on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
@@ -140,17 +141,19 @@
 	},
 
 	"backlight": {
-		"format": "BRI {percent:>2}%",
+		"format": "{icon} {percent:>2}%",
+		"format-icons": ["󰃞", "󰃟", "󰃠"],
 		"reverse-scrolling": true,
 		"on-scroll-up": "brightnessctl set 1+",
 		"on-scroll-down": "brightnessctl set 1-",
 	},
 
 	"network": {
-		"format-wifi": "{essid} {signalStrength}%",
-		"format-ethernet": "ETH",
-		"format-linked": "NO IP",
-		"format-disconnected": "OFFLINE",
+		"format-wifi": "{icon}  {essid}",
+		"format-icons": ["󰤯", "󰤟", "󰤢", "󰤥", "󰤨"],
+		"format-ethernet": "󰈀",
+		"format-linked": "󰌙",
+		"format-disconnected": "󰖪",
 		"tooltip-format-wifi": "{essid}  {signalStrength}%\n{ipaddr}/{cidr}\n{bandwidthDownBits} / {bandwidthUpBits}",
 		"tooltip-format-ethernet": "{ifname}\n{ipaddr}/{cidr}\n{bandwidthDownBits} / {bandwidthUpBits}",
 		"on-click": "network-menu",
@@ -158,9 +161,11 @@
 	},
 
 	"bluetooth": {
-		"format": "BT {status}",
+		"format": "󰂯",
+		"format-off": "󰂲",
+		"format-no-controller": "󰂲",
 		"format-disabled": "",
-		"format-connected": "BT {device_alias}",
+		"format-connected": "󰂱 {device_alias}",
 		"tooltip-format": "{controller_alias}\t{controller_address}",
 		"tooltip-format-connected": "{device_enumerate}",
 		"on-click": "foot bluetui"
@@ -168,17 +173,18 @@
 
 	"battery": {
 		"states": { "warning": 30, "critical": 15 },
-		"format": "BAT {capacity}%",
-		"format-charging": "BAT {capacity}% +",
-		"format-plugged": "AC {capacity}%",
-		"format-full": "FULL",
+		"format": "{icon} {capacity}%",
+		"format-icons": ["󰁺", "󰁼", "󰁾", "󰂀", "󰂂", "󰁹"],
+		"format-charging": "󰂄 {capacity}%",
+		"format-plugged": "󰚥 {capacity}%",
+		"format-full": "󰁹 {capacity}%",
 		"interval": 30
 	},
 
 	"custom/kcd": {
 		"exec": "~/.config/waybar/scripts/kcd-waybar.sh",
 		"return-type": "json",
-		"format": "{}",
+		"format": "󰄜 {}",
 		"restart-interval": 0,
 		"on-click": "phone-menu",
 		"on-click-right": "kcd clipboard"
