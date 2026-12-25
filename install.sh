@@ -128,7 +128,7 @@ services() {
 
 	say "User units"
 	systemctl --user daemon-reload
-	systemctl --user enable --now mpd mpd.socket mpd-mpris playerctld syncthing waybar hypridle
+	systemctl --user enable --now mpd mpd.socket mpd-mpris playerctld syncthing waybar hypridle hyprpolkitagent
 }
 
 # ------------------------------------------------------------------ manual
