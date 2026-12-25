@@ -24,13 +24,14 @@ bin/.local/bin/network-menu  ->   ~/.local/bin/network-menu
 | package | holds |
 |---|---|
 | `hypr` | hyprland (lua), hypridle, hyprlock, hyprpaper, hyprlauncher, hyprtoolkit, hyprqt6engine |
-| `home` | `.zshrc`, `.zshenv` |
+| `home` | `.zshrc`, `.zshenv`; settings for one machine go in an untracked `~/.zshrc.local` |
 | `foot` `starship` `bat` `btop` `yazi` `mako` `waybar` `mpd` `nvim` | per-program config |
 | `bin` | `network-menu` (nmcli, replaces networkmanager-dmenu) and `phone-menu` (kcd) |
 | `systemd` | `hyprland-session.target`, started by hyprland to bring up the user session |
 | `xdg` | `mimeapps.list`, `.desktop` files, portal routing |
 | `termfilechooser` | yazi as the system file picker |
 | `gtk` | GTK3/GTK4 `settings.ini` |
+| `kvantum` | rose-pine-iris theme for Qt, and the setting that selects it |
 | `heroic-themes` | Heroic's custom CSS |
 
 ---
@@ -43,7 +44,7 @@ git clone <remote> ~/dotfiles && cd ~/dotfiles
 ./install.sh manual     # reprint the manual steps
 ```
 
-Stages run individually: `packages`, `dirs`, `stow`, `post`, `services`, `manual`.
+Stages run individually: `packages`, `check`, `dirs`, `stow`, `post`, `services`, `manual`.
 
 `services` is deliberately excluded from `all`, and greetd is excluded from
 `services` — a broken greeter means no graphical login.
@@ -64,7 +65,7 @@ they are lost, they are gone. Treat them as the most valuable files here.
 Lists NetworkManager connections, VPNs and wifi networks in
 `hyprlauncher --dmenu` and acts on the selection with `nmcli`. It also edits
 connection settings (IPv4, DNS, MAC, password), starts a hotspot and shares a
-network as a QR code (needs `qrencode`). Bound to `SUPER + N` and to a click on
+network as a QR code. Bound to `SUPER + N` and to a click on
 waybar's network module.
 
 It exists because **networkmanager-dmenu does not work with hyprlauncher**. That
@@ -115,6 +116,7 @@ running nwg-look is a manual step.
 ```bash
 git pull
 stow --target=$HOME --restow */     # --restow prunes links to deleted files
+./install.sh check                  # packages added to the list since; git pull installs nothing
 ```
 
 Adding a package:
