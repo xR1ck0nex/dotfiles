@@ -44,18 +44,12 @@ window#waybar {
 	animation: fade-in 0.4s ease-out 1;
 }
 
-/* one rounded slab per group, matching hyprland's rounding = 12. The outline is
-   the active window border (iris to love) at half strength: a gradient painted
-   under a transparent border, as border-image ignores border-radius. */
+/* one rounded slab per group, matching hyprland's rounding = 12 */
 .modules-left,
 .modules-center,
 .modules-right {
-	border: 2px solid transparent;
+	background-color: @base;
 	border-radius: 12px;
-	background-image: linear-gradient(@surface, @surface),
-	                  linear-gradient(135deg, mix(@surface, @iris, 0.5), mix(@surface, @love, 0.5));
-	background-origin: border-box;
-	background-clip: padding-box, border-box;
 }
 
 /* ---------- shared module padding ---------- */
@@ -173,7 +167,7 @@ box:hover > #custom-kcd,
 }
 
 window#waybar.empty .modules-center {
-	background-image: none;
+	background-color: transparent;
 }
 
 window#waybar.empty #window {
@@ -183,7 +177,7 @@ window#waybar.empty #window {
 #cava {
 	padding: 0 10px;
 	color: @iris;
-	background-color: @surface;
+	background-color: @base;
 	border-radius: 12px;
 }
 
@@ -195,7 +189,7 @@ window#waybar.empty #window {
 #mpris.playing,
 #mpris.paused {
 	padding: 0 12px;
-	background-color: @surface;
+	background-color: @base;
 	border-radius: 12px;
 }
 
