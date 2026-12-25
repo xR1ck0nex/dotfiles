@@ -22,6 +22,24 @@ say() { printf '\n\033[1;35m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m !\033[0m %s\n' "$*"; }
 
 # ---------------------------------------------------------------- packages
+# gpu_drivers <lspci lines>: packages for every GPU listed, one per line.
+# Laptops often have two, so each vendor is checked on its own.
+gpu_drivers() {
+	printf '%s\n' mesa lib32-mesa vulkan-mesa-layers lib32-vulkan-mesa-layers \
+				  vulkan-icd-loader lib32-vulkan-icd-loader
+	if [[ $1 == *AMD* ]]; then
+		printf '%s\n' vulkan-radeon lib32-vulkan-radeon
+	fi
+	if [[ $1 == *Intel* ]]; then
+		printf '%s\n' vulkan-intel lib32-vulkan-intel
+	fi
+	if [[ $1 == *NVIDIA* ]]; then
+		# nvidia-open is the kernel module: GTX 16xx / RTX 20xx or newer, and
+		# the stock `linux` kernel. Older cards need a legacy driver from the AUR.
+		printf '%s\n' nvidia-open nvidia-utils lib32-nvidia-utils
+	fi
+}
+
 packages() {
 	say "Checking multilib"
 	if ! grep -q '^\[multilib\]' /etc/pacman.conf; then
@@ -53,26 +71,16 @@ packages() {
 	fi
 
 	say "Installing GPU drivers based on vendor"
-	GPU_INFO="$(lspci | grep -Ei 'vga|3d|display' | head -n 1 || true)"
+	local gpus drivers
+	gpus="$(lspci | grep -Ei 'vga|3d|display' || true)"
 
-	if [[ -z "$GPU_INFO" ]]; then
+	if [[ -z "$gpus" ]]; then
 		warn "No GPU detected - no drivers will be installed"
 	else
-		say "Detected GPU: "
-		echo "$GPU_INFO"
-		paru -S mesa lib32-mesa vulkan-mesa-layers lib32-vulkan-mesa-layers vulkan-icd-loader lib32-vulkan-icd-loader 
-
-		case "$GPU_INFO" in
-			*AMD*|*Radeon*)
-				paru -S vulkan-radeon lib32-vulkan-radeon
-				;;
-			*Intel*|*Arc*)
-				paru -S vulkan-intel lib32-vulkan-intel
-				;;
-			*NVIDIA*|*Geforce*|*RTX*|*GTX*)
-				paru -S nvidia-utils lib32-nvidia-utils
-				;;
-		esac
+		say "Detected GPUs:"
+		echo "$gpus"
+		mapfile -t drivers < <(gpu_drivers "$gpus")
+		paru -S --needed "${drivers[@]}"
 	fi
 
 	say "Installing the rest"

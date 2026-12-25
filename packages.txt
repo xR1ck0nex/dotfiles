@@ -136,7 +136,8 @@ obs-studio                  # screen recording and streaming - https://github.co
 #lib32-vulkan-radeon        # 32-bit Vulkan
 #vulkan-intel		    # Vulkan Intel driver - https://gitlab.freedesktop.org/mesa/mesa
 #lib32-vulkan-intel         # 32-bit Vulkan
-#nvidia-utils		    # Nvidia proprietary drivers
+#nvidia-open		    # Nvidia kernel module (GTX 16xx / RTX 20xx or newer)
+#nvidia-utils		    # Nvidia userspace drivers
 #lib32-nvidia-utils	    # 32-bit Nvidia
 
 # --- gaming --------------------------------------------------------
