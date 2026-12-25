@@ -1,6 +1,7 @@
 -- ~/.config/nvim/lua/lsp.lua
 -- Servers come from pacman/AUR (no Mason). nvim-lspconfig provides the base
--- configs; the tables below are merged on top of them.
+-- configs; the tables below are merged on top of them. Keep all overrides here:
+-- lists such as `library` are replaced, not merged, by the last one to set them.
 
 ---------------------------------------------------------------------------
 -- Per-server overrides
@@ -9,7 +10,16 @@ vim.lsp.config("lua_ls", {
   settings = {
     Lua = {
       runtime = { version = "LuaJIT" },
-      workspace = { checkThirdParty = false, library = { vim.env.VIMRUNTIME } },
+      diagnostics = { globals = { "vim", "hl" } },
+      workspace = {
+        checkThirdParty = false,
+        library = {
+          vim.env.VIMRUNTIME,
+          "/usr/share/hypr/stubs", -- completion and types for hyprland's `hl` API
+        },
+      },
+      telemetry = { enable = false },
+      format = { enable = false },
     },
   },
 })
@@ -55,7 +65,7 @@ local servers = {
   -- notes / docs
   "texlab", "tinymist", "marksman",
   -- web
-  "html", "cssls", "jsonls", "ts_ls", "phpactor",
+  "html", "cssls", "jsonls", "phpactor",
 }
 
 for _, name in ipairs(servers) do
@@ -67,20 +77,11 @@ for _, name in ipairs(servers) do
 end
 
 ---------------------------------------------------------------------------
--- Diagnostics look
----------------------------------------------------------------------------
-vim.diagnostic.config({
-  virtual_text = true,   -- message at end of line (off by default since 0.11)
-  severity_sort = true,
-  float = { source = true },
-})
-
----------------------------------------------------------------------------
 -- On attach: completion, format-on-save, extra keys
 ---------------------------------------------------------------------------
 -- formatted by prettier (format.lua) instead of the server, if prettier exists
 local prettier_handles = vim.fn.executable("prettier") == 1
-  and { html = true, cssls = true, jsonls = true, ts_ls = true }
+  and { html = true, cssls = true, jsonls = true }
   or {}
 
 vim.api.nvim_create_autocmd("LspAttach", {

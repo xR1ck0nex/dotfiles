@@ -201,7 +201,7 @@ require("render-markdown").setup({
 require("typst-preview").setup({
 	dependencies_bin = { tinymist = "tinymist" },
 	open_cmd = "librewolf %s",
-	follow_curso = true,
+	follow_cursor = true,
 	invert_colors = "never",
 })
 
