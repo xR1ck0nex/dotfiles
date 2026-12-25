@@ -446,6 +446,7 @@ other_login_manager() {
 
 greeter() {
 	local config=/etc/greetd/config.toml battery='' new other tool
+	local quiet=/etc/systemd/system/greetd.service.d/quiet-console.conf
 	other=$(other_login_manager)
 	if [[ -n $other ]]; then
 		warn "$other is the login screen here, so greetd is left alone."
@@ -476,6 +477,14 @@ greeter() {
 		sudo mkdir -p "${config%/*}"
 		sudo tee "$config" <<< "$new" >/dev/null
 	fi
+	# systemd prints "[ OK ] Started ..." on the same screen and would write over
+	# tuigreet, so it is told to stop just before. Failures are in the journal.
+	sudo mkdir -p "${quiet%/*}"
+	sudo tee "$quiet" >/dev/null <<-'EOF'
+		[Service]
+		ExecStartPre=busctl call org.freedesktop.systemd1 /org/freedesktop/systemd1 org.freedesktop.systemd1.Manager SetShowStatus s no
+	EOF
+	sudo systemctl daemon-reload
 	# not --now: that would take over the terminal this runs in
 	sudo systemctl enable greetd
 	if [[ $(systemctl get-default) != graphical.target ]]; then
