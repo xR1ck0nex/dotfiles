@@ -4,7 +4,8 @@
 # Idempotent: safe to re-run. Each stage can be run alone.
 #
 #   ./install.sh              everything except services
-#   ./install.sh packages     install from packages.txt
+#   ./install.sh packages     install from packages.txt (re-run after a git pull)
+#   ./install.sh check        list what packages.txt has and this machine lacks
 #   ./install.sh stow         symlink the config packages
 #   ./install.sh dirs         create the directories configs expect
 #   ./install.sh post         bat cache, gtk4 link
@@ -40,6 +41,44 @@ gpu_drivers() {
 	fi
 }
 
+# every package name in packages.txt, one per line
+listed_packages() { grep -v '^#' packages.txt | awk 'NF {print $1}'; }
+
+# not_installed <name>...: the ones that are missing, one per line
+not_installed() { pacman -T "$@" || true; }
+
+# install_missing <name>...: install what is not there yet, then offer to retry.
+# pacman installs a batch all or nothing, so one failed download or conflict
+# loses all of it. Going one by one gets everything but the culprit.
+install_missing() {
+	local missing p answer=a
+	while mapfile -t missing < <(not_installed "$@"); (( ${#missing[@]} )); do
+		case $answer in
+			[aA]*) paru -S --needed --sudoloop "${missing[@]}" || true ;;
+			[oO]*) for p in "${missing[@]}"; do paru -S --needed --sudoloop "$p" || true; done ;;
+			*) return 0 ;;
+		esac
+		mapfile -t missing < <(not_installed "$@")
+		(( ${#missing[@]} )) || return 0
+		warn "${#missing[@]} not installed: ${missing[*]}"
+		read -rp "Retry [a]ll together, [o]ne by one, or [s]kip? " answer || return 0
+	done
+}
+
+# also useful on its own after a git pull, which installs nothing
+check() {
+	local wanted missing
+	mapfile -t wanted < <(listed_packages)
+	mapfile -t missing < <(not_installed "${wanted[@]}")
+	if (( ${#missing[@]} )); then
+		warn "In packages.txt but not installed:"
+		printf '    %s\n' "${missing[@]}"
+		warn "Run ./install.sh packages to install them."
+	else
+		say "Everything in packages.txt is installed."
+	fi
+}
+
 packages() {
 	say "Checking multilib"
 	if ! grep -q '^\[multilib\]' /etc/pacman.conf; then
@@ -58,41 +97,41 @@ packages() {
 	fi
 
 	say "Verifying every package name resolves"
-	local missing=()
+	local wanted=() unknown=() p a
 	while read -r p; do
-		paru -Si "$p" >/dev/null 2>&1 || missing+=("$p")
-	done < <(grep -v '^#' packages.txt | awk 'NF {print $1}')
+		if paru -Si "$p" >/dev/null 2>&1; then wanted+=("$p"); else unknown+=("$p"); fi
+	done < <(listed_packages)
 
-	if (( ${#missing[@]} )); then
+	if (( ${#unknown[@]} )); then
 		warn "These names do not resolve — AUR packages get renamed and dropped:"
-		printf '    %s\n' "${missing[@]}"
+		printf '    %s\n' "${unknown[@]}"
 		warn "Fix packages.txt or continue without them."
 		read -rp "Continue? [y/N] " a; [[ $a == [yY] ]] || exit 1
 	fi
 
-	say "Installing GPU drivers based on vendor"
-	local gpus drivers
+	say "Choosing GPU drivers based on vendor"
+	local gpus drivers=()
 	gpus="$(lspci | grep -Ei 'vga|3d|display' || true)"
 
 	if [[ -z "$gpus" ]]; then
 		warn "No GPU detected - no drivers will be installed"
 	else
-		say "Detected GPUs:"
 		echo "$gpus"
 		mapfile -t drivers < <(gpu_drivers "$gpus")
-		paru -S --needed "${drivers[@]}"
 	fi
 
-	say "Installing the rest"
-	paru -S --needed $(grep -v '^#' packages.txt | awk 'NF {print $1}')
+	say "Installing"
+	install_missing "${drivers[@]}" "${wanted[@]}"
 
 	say "Removing orphans"
 	local orphans
 	mapfile -t orphans < <(paru -Qdtq)
 	# with no targets paru fails, and set -e would end the script here
 	if (( ${#orphans[@]} )); then
-		paru -Rsnu "${orphans[@]}"
+		paru -Rsnu "${orphans[@]}" || warn "Orphans were not removed"
 	fi
+
+	check
 }
 
 # -------------------------------------------------------------------- dirs
@@ -158,8 +197,6 @@ Steps no script can do — GUI clicks and per-machine values:
                       (writes gtk-3.0/settings.ini AND a binary dconf db,
                        which is why it is not tracked)
 
-  kvantummanager --set rose-pine
-
   Librewolf           about:config ->
                       widget.use-xdg-desktop-portal.file-picker = 1
                       (default 2 = auto, which picks the internal GTK dialog
@@ -177,13 +214,14 @@ EOF
 # -------------------------------------------------------------------- main
 case "${1:-all}" in
 	packages) packages ;;
+	check)    check ;;
 	dirs)     dirs ;;
 	stow)     stow_all ;;
 	post)     post ;;
 	services) services ;;
 	manual)   manual ;;
-	all)      packages; dirs; stow_all; post; manual ;;
-	*)        sed -n '2,12p' "$0"; exit 1 ;;
+	all)      packages; dirs; stow_all; post; manual; check ;;
+	*)        sed -n '2,13p' "$0"; exit 1 ;;
 esac
 
 
