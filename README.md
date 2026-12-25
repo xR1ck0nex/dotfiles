@@ -26,7 +26,7 @@ bin/.local/bin/network-menu  ->   ~/.local/bin/network-menu
 | `hypr` | hyprland (lua), hypridle, hyprlock, hyprpaper, hyprlauncher, hyprtoolkit, hyprqt6engine |
 | `home` | `.zshrc`, `.zshenv`; settings for one machine go in an untracked `~/.zshrc.local` |
 | `foot` `starship` `bat` `btop` `yazi` `mako` `waybar` `mpd` `nvim` | per-program config |
-| `bin` | `network-menu` (nmcli, replaces networkmanager-dmenu) and `phone-menu` (kcd) |
+| `bin` | `network-menu` (nmcli, replaces networkmanager-dmenu), `phone-menu` (kcd), `vim-menu` and `cheatsheet` |
 | `systemd` | `hyprland-session.target`, started by hyprland to bring up the user session |
 | `xdg` | `mimeapps.list`, `.desktop` files, portal routing |
 | `termfilechooser` | yazi as the system file picker |
@@ -103,6 +103,20 @@ line. Anything the menu does not cover opens `nmtui`.
 The same idea for a phone paired through `kcd` (KDE Connect): send the clipboard
 or files, browse the phone's storage over `sshfs`, control media, ring it. Bound
 to `SUPER + T` and to a click on waybar's phone module.
+
+### `vim-menu`
+
+`hyprlauncher --dmenu` with vim keys, used by both menus above: `j` and `k`
+move, `l` selects, `q` closes, `/` starts typing a filter. hyprlauncher only
+knows the arrow keys, so while the menu is open a Hyprland submap (`menu`, in
+`conf/keybindings.lua`) translates them.
+
+### `cheatsheet`
+
+Lists every shortcut in hyprlauncher; type to search. Bound to `SUPER + /`.
+Hyprland's come from the running compositor, so **a bind shows up only if it has
+a `description`**. Neovim's keymaps and the zsh aliases are read from their
+config files. Gestures, yazi and fzf keys are written in the script.
 
 ### Adding another
 
