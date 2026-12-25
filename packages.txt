@@ -103,6 +103,7 @@ sshfs                       # mount the Pi's filesystem, browsable in yazi - htt
 rsync                       # transfers and backups - https://rsync.samba.org
 syncthing                   # continuous sync of uni files and STLs across devices - https://github.com/syncthing/syncthing
 kcd                     # [AUR] KDE Connect daemon + CLI, phone link used by phone-menu - https://github.com/bethropolis/kcd
+qrencode                    # network-menu: share a wifi network as a QR code - https://github.com/fukuchi/libqrencode
 yt-dlp                      # media downloader - https://github.com/yt-dlp/yt-dlp
 
 # --- media ---------------------------------------------------------
@@ -186,6 +187,7 @@ limine-snapper-sync         # limine-snapper-sync - https://gitlab.com/Zesko/lim
 stow                        # GNU stow - https://www.gnu.org/software/stow/
 polkit                      # privilege prompts - https://github.com/polkit-org/polkit
 udisks2                     # removable media mounting - https://github.com/storaged-project/udisks
+pacman-contrib              # paccache, used by pacclean in .zshrc - https://gitlab.archlinux.org/pacman/pacman-contrib
 man-db                      # man pages
 man-pages
 brightnessctl               # brightness management - https://github.com/Hummer12007/brightnessctl

@@ -88,8 +88,9 @@ function y() {
 	rm -f -- "$tmp"
 }
 
-# pacclean: remove orphans, leftover pacman download-* dirs, then pacman + paru caches.
-# Cache-clean prompts are all answered yes; orphan removal still asks.
+# pacclean: remove orphans and leftover pacman download-* dirs, then trim the
+# pacman and AUR caches to the newest version of each package.
+# Only orphan removal asks.
 pacclean() {
 	if [[ -e /var/lib/pacman/db.lck ]]; then
 		print -u2 "pacclean: pacman is running (db.lck present), aborting"
@@ -114,8 +115,14 @@ pacclean() {
 		print "   No leftovers found"
 	fi
 
-	print -P "%F{blue}::%f Cleaning pacman + paru caches (answering yes to all prompts)..."
-	yes | paru -Sccd "$@"
+	print -P "%F{blue}::%f Keeping only the newest version of each cached package..."
+	paccache -rk1
+	local -a clones=(${XDG_CACHE_HOME:-~/.cache}/paru/clone/*/.git(N/:h))
+	local dir
+	for dir in $clones; do
+		paccache -qrk1 -c $dir
+		git -C $dir clean -fdxq -e '*.pkg.tar*'   # sources and build leftovers
+	done
 	print -P "%F{green}::%f pacclean done"
 }
 
@@ -141,3 +148,8 @@ source /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zs
 # Config in ~/.config/starship.toml — rose-pine port:
 # https://github.com/rose-pine/starship (copy rose-pine.toml as starship.toml)
 eval "$(starship init zsh)"
+
+
+# --- this machine only -----------------------------------------------
+# not in the repo: paths and aliases that make no sense elsewhere
+if [[ -f ~/.zshrc.local ]]; then source ~/.zshrc.local; fi
