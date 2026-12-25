@@ -26,11 +26,11 @@ hl.monitor({
 hl.config({
 	general = {
 		gaps_in = 5,
-		gaps_out = 15,
-		border_size = 2,
+		gaps_out = 12,  -- waybar's side margin
+		border_size = 1,
 
 		col = {
-			active_border   = { colors = { theme.iris, theme.love }, angle = 45 },
+			active_border   = theme.iris,
 			inactive_border = theme.overlay,
 		},
 
@@ -58,17 +58,13 @@ hl.config({
 		},
 	},
 
+	-- flat, solid slabs like waybar's groups
 	decoration = {
 		rounding = 12,
-		rounding_power = 3.0,
-		active_opacity = 1.0,
-		inactive_opacity = 0.8,
+		dim_inactive = true,
+		dim_strength = 0.15,
 
-		shadow = {
-			enabled = true,
-			range = 4,
-			color = theme.base .. "aa",
-		},
+		shadow = { enabled = false },
 
 		blur = {
 			enabled = true,
