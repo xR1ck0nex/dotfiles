@@ -193,6 +193,10 @@ manual() {
 
 Steps no script can do — GUI clicks and per-machine values:
 
+  services            ./install.sh services
+                      (not part of the full install; without it hypridle,
+                       and so the idle lock, never starts)
+
   tui-greet           edit /etc/greetd/config.toml and enable greetd.service
 
   nwg-look            pick rose-pine theme, icons, cursor, font -> Apply
