@@ -478,11 +478,11 @@ greeter() {
 		sudo tee "$config" <<< "$new" >/dev/null
 	fi
 	# systemd prints "[ OK ] Started ..." on the same screen and would write over
-	# tuigreet, so it is told to stop just before. Failures are in the journal.
+	# tuigreet, so it is told to stop just before. The "-" lets greetd start even if that fails.
 	sudo mkdir -p "${quiet%/*}"
 	sudo tee "$quiet" >/dev/null <<-'EOF'
 		[Service]
-		ExecStartPre=busctl call org.freedesktop.systemd1 /org/freedesktop/systemd1 org.freedesktop.systemd1.Manager SetShowStatus s no
+		ExecStartPre=-busctl call org.freedesktop.systemd1 /org/freedesktop/systemd1 org.freedesktop.systemd1.Manager SetShowStatus s no
 	EOF
 	sudo systemctl daemon-reload
 	# not --now: that would take over the terminal this runs in
