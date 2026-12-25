@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # install.sh — bring an Arch machine up to this configuration.
 #
-# Asks its questions first and remembers the answers. After that only sudo, or
-# a package that fails to install, stops it. Idempotent: safe to re-run.
+# Asks its questions first and remembers the answers. After that only sudo, a
+# package that fails to install, or the AUR review if you chose it, stops it.
+# Idempotent: safe to re-run.
 #
 #   ./install.sh              all the stages below, in this order
 #   ./install.sh packages     install the package lists (re-run after a git pull)
@@ -31,8 +32,8 @@ ME=$(id -un)
 NOW=$(date +%Y%m%d-%H%M%S)
 
 # --------------------------------------------------------------- questions
-# One "name=y" or "name=n" line per question. Names are the package groups
-# and "greeter".
+# One "name=y" or "name=n" line per question. Names are the package groups,
+# "aur_review" and "greeter".
 ANSWERS=${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/answers
 declare -A answer=()
 
@@ -74,6 +75,7 @@ questions() {
 	for group in $(package_groups); do
 		ask "$group" "Install $group: $(sed -n '1s/^# *//p' "packages-$group.txt")?"
 	done
+	ask aur_review "Review the build files of AUR packages before they are installed?"
 	if [[ -z $(other_login_manager) ]]; then
 		ask greeter "Use greetd as the login screen from the next boot?"
 	fi
@@ -134,22 +136,36 @@ wanted_packages() {
 # not_installed <name>...: the ones that are missing, one per line
 not_installed() { pacman -T "$@" || true; }
 
-# install_missing <name>...: install what is not there yet, then offer to retry.
+from_repos() { sudo pacman -S --needed "$@"; }
+
+# Anyone can publish to the AUR, and a build file is a script that runs here.
+from_aur() {
+	local review=--skipreview
+	if chosen aur_review; then
+		review=--review
+		if [[ $1 == --noconfirm ]]; then shift; fi   # it would skip the review
+	fi
+	paru -S --needed --removemake "$review" "$@"
+}
+
+# install_missing <from_repos|from_aur> <name>...: install what is not there
+# yet, then offer to retry.
 # pacman installs a batch all or nothing, so one failed download or conflict
 # loses all of it. Going one by one gets everything but the culprit.
 # A retry is not --noconfirm: that answers no to replacing a conflicting package.
 install_missing() {
-	local missing p answer flags=(-S --needed --removemake --skipreview)
+	local missing p reply from=$1
+	shift
 	mapfile -t missing < <(not_installed "$@")
 	(( ${#missing[@]} )) || return 0
-	paru "${flags[@]}" --noconfirm "${missing[@]}" || true
+	"$from" --noconfirm "${missing[@]}" || true
 
 	while mapfile -t missing < <(not_installed "$@"); (( ${#missing[@]} )); do
 		warn "${#missing[@]} not installed: ${missing[*]}"
-		read -rp "Retry [a]ll together, [o]ne by one, or [s]kip? " answer || return 0
-		case $answer in
-			[aA]*) paru "${flags[@]}" "${missing[@]}" || true ;;
-			[oO]*) for p in "${missing[@]}"; do paru "${flags[@]}" "$p" || true; done ;;
+		read -rp "Retry [a]ll together, [o]ne by one, or [s]kip? " reply || return 0
+		case $reply in
+			[aA]*) "$from" "${missing[@]}" || true ;;
+			[oO]*) for p in "${missing[@]}"; do "$from" "$p" || true; done ;;
 			*) return 0 ;;
 		esac
 	done
@@ -186,6 +202,10 @@ bootstrap_paru() {
 	sudo pacman -S --needed --noconfirm base-devel git
 	tmp=$(mktemp -d)
 	git clone https://aur.archlinux.org/paru-bin.git "$tmp/paru-bin"
+	if chosen aur_review; then
+		cat "$tmp/paru-bin/PKGBUILD"
+		yes_no "Build and install paru from this?" || die "The AUR packages need paru."
+	fi
 	( cd "$tmp/paru-bin" && makepkg -si --noconfirm )
 	rm -rf "$tmp"
 }
@@ -196,22 +216,31 @@ packages() {
 	say "Updating the system"
 	# installing on top of an old package database breaks things
 	sudo pacman -Syu --noconfirm
-	bootstrap_paru
 
-	say "Checking that every package name still exists"
-	local wanted known unknown
+	local wanted repos aur
 	mapfile -t wanted < <(wanted_packages | sort -u)
-	mapfile -t known < <(paru -Si "${wanted[@]}" 2>/dev/null | awk '/^Name / {print $3}' | sort -u)
-	(( ${#known[@]} )) || die "No package could be looked up. Is the network up?"
-	mapfile -t unknown < <(comm -23 <(printf '%s\n' "${wanted[@]}") <(printf '%s\n' "${known[@]}"))
+	mapfile -t repos < <(comm -12 <(printf '%s\n' "${wanted[@]}") <(pacman -Slq | sort -u))
+	mapfile -t aur < <(comm -23 <(printf '%s\n' "${wanted[@]}") <(printf '%s\n' "${repos[@]}"))
+
+	say "Installing from the repositories"
+	install_missing from_repos "${repos[@]}"
+	if (( ${#aur[@]} )); then aur_packages "${aur[@]}"; fi
+	check
+}
+
+# aur_packages <name>...
+aur_packages() {
+	local known unknown
+	bootstrap_paru
+	say "Installing from the AUR"
+	mapfile -t known < <(paru -Si "$@" 2>/dev/null | awk '/^Name / {print $3}' | sort -u)
+	(( ${#known[@]} )) || die "The AUR did not answer. Run this again later."
+	mapfile -t unknown < <(comm -23 <(printf '%s\n' "$@") <(printf '%s\n' "${known[@]}"))
 	if (( ${#unknown[@]} )); then
-		warn "Skipping these: AUR packages get renamed and dropped. Fix the package lists."
+		warn "Skipping these: packages get renamed and dropped. Fix the package lists."
 		printf '    %s\n' "${unknown[@]}"
 	fi
-
-	say "Installing"
-	install_missing "${known[@]}"
-	check
+	install_missing from_aur "${known[@]}"
 }
 
 # -------------------------------------------------------------------- dirs
@@ -452,11 +481,12 @@ keep_sudo() {
 all() {
 	cat <<-EOF
 
-		This updates the system, installs the packages (AUR ones without showing
-		their build files), links the configs, and sets zsh, the themes and the
-		services. Files in the way are moved to ~/.dotfiles-backup.
+		This updates the system, installs the packages, links the configs, and sets
+		zsh, the themes and the services. Files in the way are moved to
+		~/.dotfiles-backup.
 
 	EOF
+	if ! chosen aur_review; then warn "AUR packages install without showing their build files."; fi
 	yes_no "Start?" || exit 0
 	keep_sudo
 	packages

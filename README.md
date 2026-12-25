@@ -44,9 +44,9 @@ git clone <remote> ~/dotfiles && cd ~/dotfiles
 ./install.sh
 ```
 
-It asks a few questions first (which optional packages, whether to use greetd as
-the login screen), then runs on its own. Only sudo, or a package that fails to
-install, stops it. Reboot when it is done.
+It asks a few questions first (which optional packages, whether to review AUR
+build files, whether to use greetd as the login screen), then runs on its own.
+Only sudo, or a package that fails to install, stops it. Reboot when it is done.
 
 It works on an existing Arch install too:
 
@@ -58,8 +58,10 @@ The answers are kept in `~/.local/state/dotfiles/answers`; `./install.sh ask`
 changes them. Stages also run individually: `packages`, `dirs`, `stow`, `post`,
 `services`, `greeter`. `./install.sh help` describes them.
 
-AUR packages are installed without showing their build files first. To review
-them, install them with `paru` before running the script.
+Anyone can publish to the AUR, and a build file is a script that runs on your
+machine. If you choose to review them, the repository packages install on their
+own first, then paru shows the build files and waits for you before it builds
+anything. Otherwise they install without being shown.
 
 For the OS install underneath this (partitioning, btrfs subvolumes, limine,
 snapper, zram) see [**arch-install.md**.](https://git.h0stb3rry.org/r1ck/dotfiles/src/branch/main/arch-install.md)
