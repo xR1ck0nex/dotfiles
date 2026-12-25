@@ -29,7 +29,6 @@ hyprqt6engine               # Qt6 platform theme, replaces qt6ct - https://wiki.
 kvantum                     # SVG widget styling, has a rose-pine port - https://github.com/tsujan/Kvantum
 rose-pine-gtk-theme-full    # [AUR] GTK3+GTK4 theme + icons - https://github.com/rose-pine/gtk
 rose-pine-cursor			# [AUR] cursor - https://github.com/rose-pine/cursor
-rose-pine-gtk-theme-full    # [AUR] GTK3+GTK4 theme + icons - https://github.com/rose-pine/gtk
 rose-pine-hyprcursor        # [AUR] cursor, hyprcursor format - https://github.com/rose-pine/hyprcursor
 nwg-look                    # [AUR] GTK settings tool for wlroots
 greetd                      # login daemon - https://git.sr.ht/~kennylevinsen/greetd
