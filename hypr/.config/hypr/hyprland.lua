@@ -27,12 +27,7 @@ hl.config({
 	general = {
 		gaps_in = 5,
 		gaps_out = 12,  -- waybar's side margin
-		border_size = 1,
-
-		col = {
-			active_border   = theme.iris,
-			inactive_border = theme.overlay,
-		},
+		border_size = 0,
 
 		resize_on_border = false,
 		allow_tearing = true,
@@ -40,11 +35,6 @@ hl.config({
 	},
 
 	group = {
-		col = {
-			border_active   = theme.iris,
-			border_inactive = theme.overlay,
-		},
-
 		groupbar = {
 			height          = 15,
 			font_size       = 11,
