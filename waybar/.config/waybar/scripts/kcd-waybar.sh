@@ -26,7 +26,6 @@ CHARGING="false"
 TITLE=""
 ARTIST=""
 CONNECTED="false"
-NAME=""
 
 # Nerd Font icons (Font Awesome codepoints) — $'...' required for \u
 ICON_OFF=$'\uf127'          # unlink
@@ -42,7 +41,7 @@ NL=$'\n'
 render() {
     if [ "$CONNECTED" != "true" ]; then
         jq -n -c -M \
-            --arg text "${NAME:-PHONE} $ICON_OFF" \
+            --arg text "$ICON_OFF" \
             --arg tooltip "Disconnected" \
             --arg class "kcd-disconnected" \
             --argjson percentage 0 \
@@ -77,7 +76,7 @@ render() {
     fi
 
     jq -n -c -M \
-        --arg text "${NAME:-PHONE} ${icon} ${CHARGE}%" \
+        --arg text "${icon} ${CHARGE}%" \
         --arg tooltip "$tooltip" \
         --arg css "$css" \
         --argjson percentage "$CHARGE" \
@@ -91,7 +90,6 @@ handle_event() {
 
     case "$type" in
         "device.connected")
-            NAME=$(echo "$event" | jq -r '.payload.name // empty')
             CONNECTED="true"
             ;;
         "device.disconnected")

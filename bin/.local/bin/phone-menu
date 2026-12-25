@@ -1,7 +1,7 @@
 #!/usr/bin/env zsh
 # ~/.local/bin/phone-menu - phone menu for hyprlauncher, on top of kcd
 #
-# Needs: kcd, jq, hyprlauncher, foot, yazi. Optional: notify-send, sshfs.
+# Needs: kcd, jq, hyprlauncher, foot, yazi. Optional: notify-send, sshfs (storage).
 # Icons: a Nerd Font >= 3.0 (nf-md-* glyphs).
 
 set -uo pipefail
@@ -9,6 +9,8 @@ set -uo pipefail
 # ---- settings -------------------------------------------------------------
 MENU=(hyprlauncher --dmenu)
 CHOOSER=(foot --app-id=yazi yazi)   # app-id matches the yazi float rule
+MOUNTS=${XDG_RUNTIME_DIR:-/run/user/$UID}/phone-menu   # parent of the storage mounts
+KNOWN_HOSTS=${XDG_STATE_HOME:-$HOME/.local/state}/phone-menu/known_hosts
 DOWNLOADS=${KCD_DOWNLOADS:-$HOME/Downloads/kcd}   # download_dir in kcd.toml
 
 # ---- icons ----------------------------------------------------------------
@@ -89,7 +91,7 @@ pick_phone() {
 	charge=${row##*$'\t'}
 }
 
-is_mounted() { [[ $(kcd sftp info --json $id 2>/dev/null | jq -r '.mounted // false') == true ]] }
+is_mounted() { mountpoint -q $MOUNTS/$id }
 
 # ---- actions --------------------------------------------------------------
 send_files() {
@@ -102,9 +104,41 @@ send_files() {
 	rm -f $list
 }
 
-browse_storage() {
+# address kcd reaches the phone at; the VPN one when connected through it
+phone_addr() {
+	local addr
+	addr=$(kcd status --json | jq -r --arg id $id '.devices[] | select(.id == $id) | .addr // empty')
+	print -r -- ${addr%:<->}
+}
+
+# "kcd sftp mount" always dials the IP the phone advertises, its Wi-Fi one,
+# which a phone routing everything through a VPN does not answer on. Mount
+# with sshfs at the address kcd is connected to instead.
+mount_storage() {
+	local addr info port user pass volume
+	addr=$(phone_addr)
+	[[ -n $addr ]] || { notify "Phone address unknown" dialog-error; return 1 }
+
 	notify "Mounting storage..."
-	run "" kcd sftp mount $id
+	run "" kcd sftp browse $id || return 1   # no volume: only refreshes the login
+	info=$(kcd sftp info --json --show-password $id) || return 1
+	port=$(jq -r '.port' <<< $info)
+	user=$(jq -r '.user' <<< $info)
+	pass=$(jq -r '.password' <<< $info)
+	volume=$(jq -r '.volumes[0].path // .path' <<< $info)
+
+	mkdir -p $MOUNTS/$id ${KNOWN_HOSTS:h}
+	# the host key is remembered per phone, so a changed key refuses to mount
+	run "" sshfs $user@$addr:$volume $MOUNTS/$id -p $port \
+		-o password_stdin,reconnect,ConnectTimeout=10 \
+		-o ServerAliveInterval=15,ServerAliveCountMax=3 \
+		-o StrictHostKeyChecking=accept-new,UserKnownHostsFile=$KNOWN_HOSTS,HostKeyAlias=$id \
+		<<< $pass
+}
+
+browse_storage() {
+	is_mounted || mount_storage || return 1
+	"${CHOOSER[@]}" $MOUNTS/$id
 }
 
 open_received() {
@@ -117,7 +151,7 @@ dispatch() {
 		clipboard) run "Clipboard sent to $name" kcd clipboard $id ;;
 		send)      send_files ;;
 		storage)   browse_storage ;;
-		unmount)   run "Storage unmounted" kcd sftp unmount $id ;;
+		unmount)   run "Storage unmounted" fusermount3 -u $MOUNTS/$id ;;
 		received)  open_received ;;
 		mpris:*)   run "" kcd mpris ${1#*:} $id ;;
 		ring)      run "Ringing $name" kcd findmyphone $id ;;
