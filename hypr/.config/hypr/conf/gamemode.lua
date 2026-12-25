@@ -42,4 +42,4 @@ hl.bind("SUPER + ALT + G", function()
 		hl.exec_cmd("systemctl --user stop waybar")
 		hl.exec_cmd(unit)
 	end
-end)
+end, { description = "Toggle game mode" })

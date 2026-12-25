@@ -1,0 +1,91 @@
+#!/usr/bin/env zsh
+# ~/.local/bin/cheatsheet - every shortcut of this setup, in hyprlauncher
+#
+# Hyprland's come from the running compositor, nvim's and zsh's from their
+# config files. Only what none of these can tell is written down here, in extra.
+# hyprlauncher shows 50 lines at most; typing searches all of them.
+#
+# Needs: hyprlauncher, hyprctl, jq.
+
+set -uo pipefail
+
+NVIM=${XDG_CONFIG_HOME:-$HOME/.config}/nvim
+ZSHRC=${ZDOTDIR:-$HOME}/.zshrc
+
+# Every source prints "<program> TAB <keys> TAB <what they do>".
+
+# Binds that do the same are one line: "h, left", or "1..0" for a longer row.
+hypr() {
+	hyprctl binds -j | jq -r '
+		def mods: . as $m | [[64, "SUPER"], [4, "CTRL"], [8, "ALT"], [1, "SHIFT"]]
+			| map(select(($m / .[0] | floor) % 2 == 1) | .[1] + "+") | add // "";
+		def key: {"mouse:272": "LMB", "mouse:273": "RMB", mouse_down: "scroll down", mouse_up: "scroll up",
+			slash: "/", bracketleft: "[", bracketright: "]"}[.] // ltrimstr("XF86");
+		def row: if length > 3 then first + ".." + last else join(", ") end;
+		reduce (.[] | select(.has_description)
+			| {id: [.submap, .modmask, .description], key: (.key | key)}) as $b
+			([]; (map(.id) | index([$b.id])) as $i
+				| if $i then .[$i].keys += [$b.key] else . + [{id: $b.id, keys: [$b.key]}] end)
+		| .[] | .id as [$submap, $mods, $what]
+		| [(if $submap == "" then "hypr" else $submap end), ($mods | mods) + (.keys | row), $what] | @tsv'
+}
+
+# Reads calls like map("n", "<leader>x", ..., { desc = "What" }), with or
+# without the mode, and with a plain "What" as the last argument. A function
+# in the middle puts the description on the line of its "end".
+nvim_keys() {
+	awk '
+		match($0, /(map|vim\.keymap\.set)\(|^[ \t]*\{ "</) {
+			rest = substr($0, RSTART + RLENGTH)
+			if (substr($0, RSTART + RLENGTH - 1, 1) == "<") rest = "\"<" rest
+			sub(/^(\{[^}]*\}|"[a-z]"), */, "", rest)
+			key = match(rest, /^"[^"]+"/) ? substr(rest, 2, RLENGTH - 2) : ""
+			start = NR
+		}
+		key != "" && (NR == start || /^[ \t]*end,/) && match($0, /(desc = |, )"[^"]+"( *\})?,?( *\)|( *\},?))$/) {
+			what = substr($0, RSTART, RLENGTH)
+			gsub(/^[^"]*"|"[^"]*$/, "", what)
+			print "nvim\t" key "\t" what
+			key = ""
+		}
+	' $NVIM/lua/*.lua $NVIM/after/ftplugin/*.lua
+}
+
+aliases() {
+	sed -nE "s/^alias ([^=]+)=['\"](.*)['\"].*/zsh\t\1\t\2/p" $ZSHRC $ZSHRC.local(N)
+}
+
+extra() {
+	print -rl -- \
+		$'touch\tswipe left/right\tSwitch workspace (3 fingers)' \
+		$'touch\tswipe up/down\tFullscreen (3 fingers)' \
+		$'touch\tALT+swipe down\tClose window (3 fingers)' \
+		$'zsh\ty\tyazi, then cd to where it exited' \
+		$'zsh\tpacclean\tRemove orphans and old package caches' \
+		$'zsh\tCTRL+R\tSearch the history' \
+		$'zsh\tCTRL+T\tInsert a file name' \
+		$'zsh\tALT+C\tcd to a directory' \
+		$'zsh\tEsc, then k, j\tHistory starting with this text' \
+		$'zsh\tright\tAccept the suggestion' \
+		$'yazi\th, j, k, l\tParent, down, up, enter' \
+		$'yazi\tEnter, o\tOpen' \
+		$'yazi\tSpace\tSelect' \
+		$'yazi\ty, x, p\tCopy, cut, paste' \
+		$'yazi\td, D\tTrash, delete for good' \
+		$'yazi\ta, r\tCreate, rename' \
+		$'yazi\ts, S\tSearch names, contents' \
+		$'yazi\tf, /\tFilter, find' \
+		$'yazi\tz, Z\tJump with fzf, zoxide' \
+		$'yazi\t.\tShow hidden files' \
+		$'yazi\tcc\tCopy the path' \
+		$'yazi\tgh, gd, gc\tGo to home, Downloads, .config' \
+		$'yazi\t~\tAll keys'
+}
+
+main() {
+	{ hypr; nvim_keys; aliases; extra } \
+		| awk -F '\t' '!seen[$0]++ { printf "%-5s %-17s %s\n", $1, $2, $3 }' \
+		| hyprlauncher --dmenu > /dev/null
+}
+
+[[ $ZSH_EVAL_CONTEXT == toplevel ]] && main "$@"
