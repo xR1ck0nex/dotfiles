@@ -1,0 +1,12 @@
+#!/usr/bin/env zsh
+# ~/.local/bin/vim-menu - hyprlauncher --dmenu with vim keys
+#
+# hyprlauncher only knows the arrow keys, so Hyprland translates: the "menu"
+# submap in conf/keybindings.lua is on for as long as the menu is open.
+
+submap() { hyprctl dispatch "hl.dsp.submap(\"$1\")" > /dev/null }
+
+trap 'submap reset' EXIT
+trap 'exit 1' HUP INT TERM
+submap menu
+hyprlauncher --dmenu

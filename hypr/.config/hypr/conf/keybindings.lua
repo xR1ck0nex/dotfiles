@@ -148,3 +148,22 @@ hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 hl.bind(mainMod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))
 hl.bind(mainMod .. " + mouse_up",   hl.dsp.focus({ workspace = "e-1" }))
 
+---- vim keys in menus ----
+-- vim-menu turns this submap on while its menu is open. Keys that are not
+-- here go to the menu as usual.
+local function press(key)
+	return hl.dsp.send_shortcut({ mods = "", key = key })
+end
+
+hl.define_submap("menu", function()
+	hl.bind("j", press("Down"), { repeating = true, description = "Down" })
+	hl.bind("k", press("Up"), { repeating = true, description = "Up" })
+	hl.bind("l", press("Return"), { description = "Select" })
+	hl.bind("q", press("Escape"), { description = "Close" })
+	hl.bind("slash", hl.dsp.submap("reset"), { description = "Type to filter" })
+	-- also the way out if the submap is ever left on without a menu
+	hl.bind("Escape", function()
+		hl.dispatch(press("Escape"))
+		hl.dispatch(hl.dsp.submap("reset"))
+	end, { description = "Close" })
+end)

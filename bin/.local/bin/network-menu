@@ -12,7 +12,7 @@
 #   setting  one editable property of a profile, shown in its Settings menu
 #   choice   a fixed value of a setting, picked from a radio list
 #
-# Needs: nmcli, hyprlauncher, foot. Optional: notify-send, wl-copy, qrencode.
+# Needs: nmcli, hyprlauncher, vim-menu, foot. Optional: notify-send, wl-copy, qrencode.
 # Icons: a Nerd Font >= 3.0 (nf-md-* glyphs); NETWORK_MENU_ICONS=plain
 # switches to text markers for systems without one.
 
@@ -20,7 +20,7 @@ set -uo pipefail
 setopt extended_glob
 
 # ---- settings -------------------------------------------------------------
-MENU=(hyprlauncher --dmenu)
+MENU=(vim-menu)
 TERMINAL=(foot -a network-menu)   # app-id for a Hyprland float rule
 HOLD=(-H)                         # keep the terminal open after the command
 HOTSPOT_NAME=Hotspot

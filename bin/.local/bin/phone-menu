@@ -1,13 +1,13 @@
 #!/usr/bin/env zsh
 # ~/.local/bin/phone-menu - phone menu for hyprlauncher, on top of kcd
 #
-# Needs: kcd, jq, hyprlauncher, foot, yazi. Optional: notify-send, sshfs (storage).
+# Needs: kcd, jq, hyprlauncher, vim-menu, foot, yazi. Optional: notify-send, sshfs (storage).
 # Icons: a Nerd Font >= 3.0 (nf-md-* glyphs).
 
 set -uo pipefail
 
 # ---- settings -------------------------------------------------------------
-MENU=(hyprlauncher --dmenu)
+MENU=(vim-menu)
 CHOOSER=(foot --app-id=yazi yazi)   # app-id matches the yazi float rule
 MOUNTS=${XDG_RUNTIME_DIR:-/run/user/$UID}/phone-menu   # parent of the storage mounts
 KNOWN_HOSTS=${XDG_STATE_HOME:-$HOME/.local/state}/phone-menu/known_hosts
