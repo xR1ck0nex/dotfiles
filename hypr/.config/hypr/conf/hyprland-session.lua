@@ -12,7 +12,6 @@ hl.on("hyprland.start", function()
 	hl.exec_cmd("wl-paste --type image --watch cliphist store")
 
 	hl.exec_cmd("hyprpaper")
-	hl.exec_cmd("playerctld daemon")
 end)
 
 hl.on("hyprland.shutdown", function()
