@@ -16,6 +16,7 @@ xdg/.local/share/**
 !termfilechooser/**
 !gtk/**
 !yazi/**
+!librewolf/**
 !mako/**
 !heroic-themes/**
 !mpd/**

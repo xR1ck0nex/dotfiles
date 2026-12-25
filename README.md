@@ -30,6 +30,7 @@ bin/.local/bin/network-menu  ->   ~/.local/bin/network-menu
 | `systemd` | `hyprland-session.target`, started by hyprland to bring up the user session |
 | `xdg` | `mimeapps.list`, `.desktop` files, portal routing |
 | `termfilechooser` | yazi as the system file picker |
+| `librewolf` | `librewolf.overrides.cfg`: makes LibreWolf use that picker |
 | `gtk` | GTK3/GTK4 `settings.ini` |
 | `kvantum` | rose-pine-iris theme for Qt, and the setting that selects it |
 | `heroic-themes` | Heroic's custom CSS |

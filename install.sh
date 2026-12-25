@@ -141,6 +141,8 @@ dirs() {
 	# mpd refuses to start, compinit complains.
 	mkdir -p ~/Pictures/Screenshots ~/Music ~/.config/mpd/playlists \
 	         ~/.cache/zsh ~/.local/bin ~/.config/gtk-4.0
+	# LibreWolf keeps its profiles here; stow must link only the overrides file
+	mkdir -p ~/.config/librewolf/librewolf
 }
 
 # -------------------------------------------------------------------- stow
@@ -196,11 +198,6 @@ Steps no script can do — GUI clicks and per-machine values:
   nwg-look            pick rose-pine theme, icons, cursor, font -> Apply
                       (writes gtk-3.0/settings.ini AND a binary dconf db,
                        which is why it is not tracked)
-
-  Librewolf           about:config ->
-                      widget.use-xdg-desktop-portal.file-picker = 1
-                      (default 2 = auto, which picks the internal GTK dialog
-                       and termfilechooser never fires)
 
   Heroic              Accessibility -> Custom Themes Path ->
                       ~/.config/heroic-themes
