@@ -59,6 +59,7 @@ jq                          # yazi: JSON previews - https://github.com/jqlang/jq
 
 # --- shell tooling -------------------------------------------------
 fzf                         # fuzzy select - https://github.com/junegunn/fzf
+fd                          # find, used by the fzf file search in .zshrc - https://github.com/sharkdp/fd
 bat                         # cat - https://github.com/sharkdp/bat
 vivid                       # LS_COLORS generator - colours ls, fd, dust, tree - https://github.com/sharkdp/vivid
 dust                        # du - https://github.com/bootandy/dust
