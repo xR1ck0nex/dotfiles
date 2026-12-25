@@ -107,7 +107,20 @@
 	"hyprland/workspaces": {
 		"format": "{name}",
 		"show-special": true,
-		"special-visible-only": true
+		"special-visible-only": true,
+		// hovering lists the open windows, one per line: icon and title
+		"tooltips": { "default": "{windows}" },
+		"format-window-separator": "\n",
+		"window-rewrite-default": "󰘔  {title}",
+		"window-rewrite": {
+			"class<foot> title<.+>": "󰆍  {title}",
+			"class<yazi> title<.+>": "󰉋  {title}",
+			"class<librewolf> title<(.+?)( — LibreWolf)?>$": "󰈹  $1",
+			"class<mpv> title<.+>": "󰐌  {title}",
+			"class<imv> title<.+>": "󰋩  {title}",
+			"class<steam.*> title<.+>": "󰓓  {title}",
+			"title<>$": "󰘔  {class}"
+		}
 	},
 
 	"hyprland/window": {
