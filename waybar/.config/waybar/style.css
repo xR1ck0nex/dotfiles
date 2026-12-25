@@ -44,12 +44,18 @@ window#waybar {
 	animation: fade-in 0.4s ease-out 1;
 }
 
-/* one rounded slab per group, matching hyprland's rounding = 12 */
+/* one rounded slab per group, matching hyprland's rounding = 12. The outline is
+   the active window border (iris to love) at half strength: a gradient painted
+   under a transparent border, as border-image ignores border-radius. */
 .modules-left,
 .modules-center,
 .modules-right {
-	background-color: @surface;
+	border: 2px solid transparent;
 	border-radius: 12px;
+	background-image: linear-gradient(@surface, @surface),
+	                  linear-gradient(135deg, mix(@surface, @iris, 0.5), mix(@surface, @love, 0.5));
+	background-origin: border-box;
+	background-clip: padding-box, border-box;
 }
 
 /* ---------- shared module padding ---------- */
@@ -167,7 +173,7 @@ box:hover > #custom-kcd,
 }
 
 window#waybar.empty .modules-center {
-	background-color: transparent;
+	background-image: none;
 }
 
 window#waybar.empty #window {
